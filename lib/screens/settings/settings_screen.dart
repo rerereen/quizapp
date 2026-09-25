@@ -1,8 +1,10 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../services/history_progress_service.dart';
 import '../../services/settings_service.dart';
+import '../../widgets/common/common.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -10,14 +12,21 @@ class SettingsScreen extends StatelessWidget {
   static const String routeName = '/settings';
 
   Future<bool> _confirm(BuildContext context, String title, String message) async {
-    final bool? result = await showDialog<bool>(
+    final bool? result = await showCupertinoDialog<bool>(
       context: context,
-      builder: (BuildContext context) => AlertDialog(
+      builder: (BuildContext context) => CupertinoAlertDialog(
         title: Text(title),
         content: Text(message),
         actions: <Widget>[
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('CANCEL')),
-          TextButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('CONFIRM')),
+          CupertinoDialogAction(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          CupertinoDialogAction(
+            isDestructiveAction: true,
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Confirm'),
+          ),
         ],
       ),
     );
@@ -59,103 +68,126 @@ class SettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
-      body: ListenableBuilder(
-        listenable: SettingsService.instance,
-        builder: (BuildContext context, Widget? child) {
-          final SettingsService settings = SettingsService.instance;
-          return ListView(
-            padding: const EdgeInsets.all(20),
-            children: <Widget>[
-              const _SectionHeader('Appearance'),
-              Card(
-                child: SwitchListTile(
-                  secondary: const Icon(Icons.dark_mode_rounded),
-                  title: const Text('Dark Mode'),
-                  value: settings.darkMode,
-                  onChanged: settings.setDarkMode,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      const Row(
-                        children: <Widget>[
-                          Icon(Icons.text_fields_rounded),
-                          SizedBox(width: 12),
-                          Text('Text Size'),
-                        ],
+      appBar: const AppHeader(title: 'Settings'),
+      body: SafeArea(
+        child: ListenableBuilder(
+          listenable: SettingsService.instance,
+          builder: (BuildContext context, Widget? child) {
+            final SettingsService settings = SettingsService.instance;
+            return ListView(
+              padding: const EdgeInsets.all(20),
+              children: <Widget>[
+                const _SectionHeader('Appearance'),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: ListRow(
+                      leadingIcon: Icons.dark_mode_rounded,
+                      title: 'Dark Mode',
+                      trailing: AppSwitch(
+                        value: settings.darkMode,
+                        onChanged: settings.setDarkMode,
+                        semanticLabel: 'Dark mode',
                       ),
-                      const SizedBox(height: 12),
-                      SegmentedButton<AppTextSize>(
-                        segments: AppTextSize.values
-                            .map((AppTextSize size) => ButtonSegment<AppTextSize>(
-                                  value: size,
-                                  label: Text(size.label),
-                                ))
-                            .toList(growable: false),
-                        selected: <AppTextSize>{settings.textSize},
-                        onSelectionChanged: (Set<AppTextSize> selection) =>
-                            settings.setTextSize(selection.first),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 20),
-              const _SectionHeader('Sound'),
-              Card(
-                child: SwitchListTile(
-                  secondary: const Icon(Icons.volume_up_rounded),
-                  title: const Text('Sound Effects'),
-                  value: settings.soundEnabled,
-                  onChanged: settings.setSoundEnabled,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                  child: Row(
-                    children: <Widget>[
-                      const Icon(Icons.volume_down_rounded),
-                      Expanded(
-                        child: Slider(
-                          value: settings.soundVolume,
-                          onChanged: settings.soundEnabled ? settings.setSoundVolume : null,
+                const SizedBox(height: 8),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        const Row(
+                          children: <Widget>[
+                            Icon(Icons.text_fields_rounded),
+                            SizedBox(width: 12),
+                            Text('Text Size'),
+                          ],
                         ),
-                      ),
-                      const Icon(Icons.volume_up_rounded),
-                    ],
+                        const SizedBox(height: 12),
+                        AppSegmentedControl<AppTextSize>(
+                          groupValue: settings.textSize,
+                          children: <AppTextSize, Widget>{
+                            for (final AppTextSize size in AppTextSize.values)
+                              size: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 6,
+                                ),
+                                child: Text(size.label),
+                              ),
+                          },
+                          onValueChanged: settings.setTextSize,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 20),
-              const _SectionHeader('Data'),
-              Card(
-                child: ListTile(
-                  leading: const Icon(Icons.restart_alt_rounded),
-                  title: const Text('Reset History Progress'),
-                  subtitle: const Text('Restart the Villasis history quiz from the beginning'),
-                  onTap: () => _resetHistoryProgress(context),
+                const SizedBox(height: 20),
+                const _SectionHeader('Sound'),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: ListRow(
+                      leadingIcon: Icons.volume_up_rounded,
+                      title: 'Sound Effects',
+                      trailing: AppSwitch(
+                        value: settings.soundEnabled,
+                        onChanged: settings.setSoundEnabled,
+                        semanticLabel: 'Sound effects',
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              Card(
-                child: ListTile(
-                  leading: Icon(Icons.delete_forever_rounded, color: Theme.of(context).colorScheme.error),
-                  title: const Text('Clear App Data'),
-                  subtitle: const Text('Erase all progress, stats and settings'),
-                  onTap: () => _clearAppData(context),
+                const SizedBox(height: 8),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                    child: Row(
+                      children: <Widget>[
+                        const Icon(Icons.volume_down_rounded),
+                        Expanded(
+                          child: Slider(
+                            value: settings.soundVolume,
+                            onChanged: settings.soundEnabled ? settings.setSoundVolume : null,
+                          ),
+                        ),
+                        const Icon(Icons.volume_up_rounded),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
-            ],
-          );
-        },
+                const SizedBox(height: 20),
+                const _SectionHeader('Data'),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: ListRow(
+                      leadingIcon: Icons.restart_alt_rounded,
+                      title: 'Reset History Progress',
+                      subtitle: 'Restart the Villasis history quiz from the beginning',
+                      onTap: () => _resetHistoryProgress(context),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: ListRow(
+                      leadingIcon: Icons.delete_forever_rounded,
+                      title: 'Clear App Data',
+                      subtitle: 'Erase all progress, stats and settings',
+                      onTap: () => _clearAppData(context),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }
@@ -176,3 +208,4 @@ class _SectionHeader extends StatelessWidget {
     );
   }
 }
+

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -8,6 +9,8 @@ import '../../services/history_progress_service.dart';
 import '../../services/history_quiz_data_service.dart';
 import '../../services/sound_service.dart';
 import '../../services/stats_service.dart';
+import '../../theme/app_tokens.dart';
+import '../../widgets/common/common.dart';
 
 class VillasisHistoryScreen extends StatefulWidget {
   const VillasisHistoryScreen({
@@ -35,6 +38,8 @@ class _VillasisHistoryScreenState extends State<VillasisHistoryScreen> {
   bool _isNarrationStage = true;
   bool _showChoices = false;
   bool _isLoading = true;
+  QuestionChoice? _revealedChoice;
+  bool _revealCorrect = false;
 
   @override
   void initState() {
@@ -200,19 +205,28 @@ class _VillasisHistoryScreenState extends State<VillasisHistoryScreen> {
   }
 
   Future<void> _answer(QuestionChoice choice) async {
-    if (!_showChoices) return;
+    if (!_showChoices || _revealedChoice != null) return;
     final HistoryQuestion question = _data!.chapters[_chapterIndex]
         .questions[_questionIndex];
     final bool isCorrect = choice.id == question.correctChoiceId;
+    HapticFeedback.lightImpact();
+    setState(() {
+      _revealedChoice = choice;
+      _revealCorrect = isCorrect;
+    });
     isCorrect ? HapticFeedback.mediumImpact() : HapticFeedback.heavyImpact();
     unawaited(SoundService.instance.play(
       isCorrect ? SoundEffect.correctAnswer : SoundEffect.incorrectAnswer,
     ));
+    await Future<void>.delayed(const Duration(milliseconds: 550));
+    if (!mounted) return;
     setState(() {
       _showChoices = false;
+      _revealedChoice = null;
       _messages.add(_ChatMessage(text: choice.text, isPlayer: true));
       if (isCorrect) _chapterScores[_chapterIndex]++;
     });
+
     _scrollToLatest();
     await _addGuideMessage(
       isCorrect ? question.feedbackCorrect : question.feedbackIncorrect,
@@ -246,16 +260,25 @@ class _VillasisHistoryScreenState extends State<VillasisHistoryScreen> {
     HapticFeedback.mediumImpact();
     unawaited(SoundService.instance.play(SoundEffect.chapterComplete));
     unawaited(StatsService.instance.recordHistoryChapterComplete());
-    await showDialog<void>(
+    final int score = _chapterScores[_chapterIndex];
+    final int total = chapter.questions.length;
+    final int stars = total == 0
+        ? 0
+        : (score / total >= 0.99 ? 3 : (score / total >= 0.6 ? 2 : 1));
+    await showAppSheet<void>(
       context: context,
-      barrierDismissible: false,
-      builder: (BuildContext context) => _ChapterCompleteDialog(
+      isDismissible: false,
+      builder: (BuildContext context) => ChapterCompleteSheet(
         chapterTitle: chapter.title,
-        score: _chapterScores[_chapterIndex],
-        total: chapter.questions.length,
+        stars: stars,
+        onContinue: () {
+          HapticFeedback.selectionClick();
+          Navigator.of(context).pop();
+        },
       ),
     );
   }
+
 
   void _showSummary() {
     Navigator.of(context).pushReplacement(
@@ -286,7 +309,9 @@ class _VillasisHistoryScreenState extends State<VillasisHistoryScreen> {
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const Scaffold(
+        body: Center(child: CupertinoActivityIndicator(radius: 16)),
+      );
     }
     if (_data == null) {
       return const Scaffold(body: Center(child: Text('Unable to load history.')));
@@ -302,7 +327,7 @@ class _VillasisHistoryScreenState extends State<VillasisHistoryScreen> {
         : null;
     final bool showAdvanceButton = _isIntroStage || _isNarrationStage;
     return Scaffold(
-      appBar: AppBar(title: Text(_data!.title)),
+      appBar: AppHeader(title: _data!.title),
       body: SafeArea(
         child: Column(
           children: <Widget>[
@@ -318,35 +343,39 @@ class _VillasisHistoryScreenState extends State<VillasisHistoryScreen> {
               SafeArea(
                 top: false,
                 minimum: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                child: Wrap(
-                  alignment: WrapAlignment.end,
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: question.choices
-                      .map((QuestionChoice choice) => ActionChip(
-                            label: Text(choice.text),
-                            onPressed: () => _answer(choice),
-                          ))
-                      .toList(growable: false),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    for (final QuestionChoice choice in question.choices) ...<Widget>[
+                      AnswerOptionButton(
+                        label: choice.text,
+                        state: _answerStateFor(choice),
+                        onTap: () => _answer(choice),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                  ],
                 ),
               ),
             if (showAdvanceButton)
               SafeArea(
                 top: false,
                 minimum: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton.icon(
-                    onPressed: _isIntroStage ? _showNextIntro : _showNextNarration,
-                    icon: const Icon(Icons.arrow_forward_rounded),
-                    label: Text(_advanceButtonLabel()),
-                  ),
+                child: PrimaryButton(
+                  label: _advanceButtonLabel(),
+                  icon: Icons.arrow_forward_rounded,
+                  onPressed: _isIntroStage ? _showNextIntro : _showNextNarration,
                 ),
               ),
           ],
         ),
       ),
     );
+  }
+
+  AnswerOptionState _answerStateFor(QuestionChoice choice) {
+    if (_revealedChoice?.id != choice.id) return AnswerOptionState.defaultState;
+    return _revealCorrect ? AnswerOptionState.correct : AnswerOptionState.incorrect;
   }
 
   String _advanceButtonLabel() {
@@ -360,83 +389,6 @@ class _VillasisHistoryScreenState extends State<VillasisHistoryScreen> {
   }
 }
 
-class _ChapterCompleteDialog extends StatelessWidget {
-  const _ChapterCompleteDialog({
-    required this.chapterTitle,
-    required this.score,
-    required this.total,
-  });
-
-  final String chapterTitle;
-  final int score;
-  final int total;
-
-  int get _stars {
-    if (total == 0) return 0;
-    final double ratio = score / total;
-    if (ratio >= 0.99) return 3;
-    if (ratio >= 0.6) return 2;
-    return 1;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            TweenAnimationBuilder<double>(
-              tween: Tween<double>(begin: 0, end: 1),
-              duration: const Duration(milliseconds: 500),
-              curve: Curves.elasticOut,
-              builder: (BuildContext context, double value, Widget? child) =>
-                  Transform.scale(scale: value, child: child),
-              child: Icon(Icons.emoji_events_rounded, size: 56, color: scheme.primary),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'Chapter Complete!',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 4),
-            Text(chapterTitle, textAlign: TextAlign.center),
-            const SizedBox(height: 14),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: List<Widget>.generate(
-                3,
-                (int index) => Icon(
-                  Icons.star_rounded,
-                  size: 32,
-                  color: index < _stars ? Colors.amber : scheme.outlineVariant,
-                ),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text('$score / $total correct', style: Theme.of(context).textTheme.bodyMedium),
-            const SizedBox(height: 20),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () {
-                  HapticFeedback.selectionClick();
-                  Navigator.of(context).pop();
-                },
-                child: const Text('CONTINUE'),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-
 class HistorySummaryScreen extends StatelessWidget {
   const HistorySummaryScreen({super.key, required this.data, required this.chapterScores});
 
@@ -448,8 +400,9 @@ class HistorySummaryScreen extends StatelessWidget {
     final int total = data.chapters.fold<int>(0, (int sum, HistoryChapter chapter) => sum + chapter.questions.length);
     final int score = chapterScores.fold<int>(0, (int sum, int chapterScore) => sum + chapterScore);
     return Scaffold(
-      appBar: AppBar(title: const Text('Story Complete')),
-      body: ListView(
+      appBar: const AppHeader(title: 'Story Complete'),
+      body: SafeArea(
+        child: ListView(
         padding: const EdgeInsets.all(20),
         children: <Widget>[
           Card(
@@ -474,12 +427,13 @@ class HistorySummaryScreen extends StatelessWidget {
               trailing: Text('${chapterScores[index]} / ${data.chapters[index].questions.length}'),
             ),
           const SizedBox(height: 20),
-          ElevatedButton.icon(
+          PrimaryButton(
+            label: 'HOME',
+            icon: Icons.home_rounded,
             onPressed: () => Navigator.of(context).pushReplacementNamed('/home'),
-            icon: const Icon(Icons.home_rounded),
-            label: const Text('HOME'),
           ),
         ],
+        ),
       ),
     );
   }
@@ -506,24 +460,27 @@ class _MessageBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final AppThemeTokens tokens = context.tokens;
     if (message.isLabel) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 12),
-          child: Text(message.text, style: TextStyle(color: scheme.primary, fontWeight: FontWeight.w700)),
+          child: Text(
+            message.text,
+            style: Theme.of(context).textTheme.titleSmall?.copyWith(color: tokens.primary),
+          ),
         ),
       );
     }
-          return Align(
+    return Align(
       alignment: message.isPlayer ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
-          color: message.isPlayer ? scheme.primary : scheme.surface,
-          borderRadius: BorderRadius.circular(12),
-          border: message.isPlayer ? null : Border.all(color: scheme.outlineVariant),
+          color: message.isPlayer ? tokens.primary : tokens.paper,
+          borderRadius: BorderRadius.circular(AppRadius.control),
+          border: message.isPlayer ? null : Border.all(color: tokens.border),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -532,7 +489,7 @@ class _MessageBubble extends StatelessWidget {
               Text(
                 message.guideName,
                 style: TextStyle(
-                  color: scheme.primary,
+                  color: tokens.gold,
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
                 ),
@@ -541,7 +498,7 @@ class _MessageBubble extends StatelessWidget {
               text: message.text,
               enabled: !message.isPlayer,
               style: TextStyle(
-                color: message.isPlayer ? scheme.onPrimary : scheme.onSurface,
+                color: message.isPlayer ? Colors.white : tokens.ink,
               ),
             ),
           ],

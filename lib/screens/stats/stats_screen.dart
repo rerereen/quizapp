@@ -1,6 +1,8 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import '../../services/stats_service.dart';
+import '../../widgets/common/common.dart';
 
 class StatsScreen extends StatelessWidget {
   const StatsScreen({super.key});
@@ -10,12 +12,12 @@ class StatsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Your Stats')),
+      appBar: const AppHeader(title: 'Your Stats'),
       body: FutureBuilder<QuizStats>(
         future: StatsService.instance.load(),
         builder: (BuildContext context, AsyncSnapshot<QuizStats> snapshot) {
           if (!snapshot.hasData) {
-            return const Center(child: CircularProgressIndicator());
+            return const Center(child: CupertinoActivityIndicator(radius: 16));
           }
           final QuizStats stats = snapshot.data!;
           final ColorScheme scheme = Theme.of(context).colorScheme;

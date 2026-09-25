@@ -1,160 +1,203 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
+import 'app_tokens.dart';
+
+/// Central theme definitions implementing the "History of Villasis" design
+/// system: Fraunces for headings/prompts, Inter for body/UI chrome, and the
+/// forest-green/gold/paper palette from the mockup. [lightTheme]/[darkTheme]
+/// drive Material widgets; [cupertinoTheme] keeps Cupertino widgets (used
+/// where iOS conventions apply — switches, segmented controls, activity
+/// indicators) visually consistent with the same tokens.
 class AppTheme {
   const AppTheme._();
 
-  static ThemeData get lightTheme {
-    const Color forestGreen = Color(0xFF2D5016);
-    const Color secondaryGreen = Color(0xFF3D7E2E);
-    const Color hoverGreen = Color(0xFF234010);
-    const Color textPrimary = Color(0xFF333333);
-    final ColorScheme colorScheme = ColorScheme.fromSeed(
-      seedColor: forestGreen,
-      brightness: Brightness.light,
-    ).copyWith(
-      primary: forestGreen,
-      onPrimary: Colors.white,
-      secondary: secondaryGreen,
-      onSecondary: Colors.white,
-      onSurface: textPrimary,
-      surface: Colors.white,
+  static TextTheme _textTheme(AppThemeTokens tokens) {
+    final TextTheme base = GoogleFonts.interTextTheme();
+    final TextTheme fraunces = GoogleFonts.frauncesTextTheme();
+    return base.copyWith(
+      displaySmall: fraunces.displaySmall?.copyWith(
+        color: tokens.ink,
+        fontWeight: FontWeight.w600,
+      ),
+      headlineMedium: fraunces.headlineMedium?.copyWith(
+        color: tokens.ink,
+        fontWeight: FontWeight.w600,
+      ),
+      headlineSmall: fraunces.headlineSmall?.copyWith(
+        color: tokens.ink,
+        fontWeight: FontWeight.w600,
+      ),
+      titleLarge: fraunces.titleLarge?.copyWith(
+        color: tokens.ink,
+        fontWeight: FontWeight.w600,
+      ),
+      titleMedium: fraunces.titleMedium?.copyWith(
+        color: tokens.ink,
+        fontWeight: FontWeight.w600,
+      ),
+      titleSmall: base.titleSmall?.copyWith(
+        color: tokens.ink,
+        fontWeight: FontWeight.w600,
+      ),
+      bodyLarge: base.bodyLarge?.copyWith(color: tokens.ink, height: 1.4),
+      bodyMedium: base.bodyMedium?.copyWith(color: tokens.ink, height: 1.4),
+      bodySmall: base.bodySmall?.copyWith(
+        color: tokens.ink.withValues(alpha: 0.7),
+      ),
+      labelLarge: base.labelLarge?.copyWith(
+        color: tokens.ink,
+        fontWeight: FontWeight.w600,
+      ),
     );
+  }
+
+  static ThemeData _buildTheme(AppThemeTokens tokens, Brightness brightness) {
+    final ColorScheme colorScheme = ColorScheme.fromSeed(
+      seedColor: tokens.primary,
+      brightness: brightness,
+    ).copyWith(
+      primary: tokens.primary,
+      onPrimary: Colors.white,
+      secondary: tokens.gold,
+      onSecondary: Colors.white,
+      error: tokens.danger,
+      onError: Colors.white,
+      surface: tokens.paper,
+      onSurface: tokens.ink,
+    );
+    final TextTheme textTheme = _textTheme(tokens);
 
     return ThemeData(
       useMaterial3: true,
+      brightness: brightness,
       colorScheme: colorScheme,
-      fontFamily: 'Roboto',
-      scaffoldBackgroundColor: const Color(0xFFF8F8F8),
+      scaffoldBackgroundColor: tokens.appBackground,
+      extensions: <ThemeExtension<dynamic>>[tokens],
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: <TargetPlatform, PageTransitionsBuilder>{
+          TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.windows: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.linux: CupertinoPageTransitionsBuilder(),
+        },
+      ),
+      textTheme: textTheme,
       appBarTheme: AppBarTheme(
         centerTitle: true,
         backgroundColor: Colors.transparent,
-        foregroundColor: forestGreen,
+        foregroundColor: tokens.ink,
         elevation: 0,
-        titleTextStyle: const TextStyle(
-          color: forestGreen,
-          fontFamily: 'Roboto',
-          fontSize: 20,
-          fontWeight: FontWeight.w700,
-        ),
+        titleTextStyle: textTheme.titleLarge,
       ),
       cardTheme: CardThemeData(
-        elevation: 3,
-        color: Colors.white,
+        elevation: 0,
+        color: tokens.paper,
         surfaceTintColor: Colors.transparent,
-        shadowColor: Colors.black.withValues(alpha: 0.12),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppRadius.card),
+          side: BorderSide(color: tokens.border),
         ),
         margin: EdgeInsets.zero,
       ),
-      iconTheme: const IconThemeData(color: forestGreen),
+      iconTheme: IconThemeData(color: tokens.primary),
+      dividerTheme: DividerThemeData(color: tokens.border, thickness: 1),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ButtonStyle(
           backgroundColor: WidgetStateProperty.resolveWith<Color?>((
             Set<WidgetState> states,
           ) {
             if (states.contains(WidgetState.disabled)) {
-              return forestGreen.withValues(alpha: 0.35);
+              return tokens.primary.withValues(alpha: 0.35);
             }
-            if (states.contains(WidgetState.hovered)) {
-              return hoverGreen;
-            }
-              return forestGreen;
+            return tokens.primary;
           }),
-          foregroundColor: WidgetStatePropertyAll<Color>(colorScheme.onPrimary),
+          foregroundColor: const WidgetStatePropertyAll<Color>(Colors.white),
           elevation: const WidgetStatePropertyAll<double>(0),
-          shape: const WidgetStatePropertyAll<OutlinedBorder>(
+          shape: WidgetStatePropertyAll<OutlinedBorder>(
             RoundedRectangleBorder(
-              borderRadius: BorderRadius.all(Radius.circular(16)),
+              borderRadius: BorderRadius.circular(AppRadius.control),
             ),
           ),
+          minimumSize: const WidgetStatePropertyAll<Size>(Size(44, 48)),
           padding: const WidgetStatePropertyAll<EdgeInsetsGeometry>(
-            EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+            EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           ),
-          textStyle: const WidgetStatePropertyAll<TextStyle>(
-            TextStyle(fontWeight: FontWeight.w700),
+          textStyle: WidgetStatePropertyAll<TextStyle>(
+            textTheme.labelLarge!.copyWith(fontSize: 16),
           ),
         ),
       ),
-      textTheme: const TextTheme(
-        displaySmall: TextStyle(
-          color: forestGreen,
-          fontWeight: FontWeight.w700,
-        ),
-        headlineSmall: TextStyle(
-          color: forestGreen,
-          fontWeight: FontWeight.w700,
-        ),
-        titleLarge: TextStyle(
-          color: forestGreen,
-          fontWeight: FontWeight.w700,
-        ),
-        titleMedium: TextStyle(
-          color: textPrimary,
-          fontWeight: FontWeight.w600,
-        ),
-        bodyLarge: TextStyle(color: textPrimary, height: 1.35),
-        bodyMedium: TextStyle(color: textPrimary, height: 1.35),
-      ),
-    );
-  }
-
-  static ThemeData get darkTheme {
-    const Color forestGreen = Color(0xFF7CBF62);
-    const Color secondaryGreen = Color(0xFF6FAF5D);
-    // forestGreen/secondaryGreen are light tones (for contrast against the dark
-    // background), so text drawn on top of them needs a dark, not white, color.
-    const Color onGreen = Color(0xFF0F2009);
-    final ColorScheme colorScheme = ColorScheme.fromSeed(
-      seedColor: forestGreen,
-      brightness: Brightness.dark,
-    ).copyWith(
-      primary: forestGreen,
-      onPrimary: onGreen,
-      secondary: secondaryGreen,
-      onSecondary: onGreen,
-    );
-
-    return ThemeData(
-      useMaterial3: true,
-      colorScheme: colorScheme,
-      scaffoldBackgroundColor: const Color(0xFF121712),
-      appBarTheme: const AppBarTheme(
-        centerTitle: true,
-        backgroundColor: Colors.transparent,
-        foregroundColor: forestGreen,
-        elevation: 0,
-      ),
-      cardTheme: CardThemeData(
-        elevation: 3,
-        color: const Color(0xFF1C241C),
-        shadowColor: Colors.black.withValues(alpha: 0.4),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
-        margin: EdgeInsets.zero,
-      ),
-      elevatedButtonTheme: ElevatedButtonThemeData(
+      outlinedButtonTheme: OutlinedButtonThemeData(
         style: ButtonStyle(
-          backgroundColor: const WidgetStatePropertyAll<Color>(forestGreen),
-          foregroundColor: WidgetStatePropertyAll<Color>(colorScheme.onPrimary),
-          elevation: const WidgetStatePropertyAll<double>(0),
-          shape: const WidgetStatePropertyAll<OutlinedBorder>(
+          foregroundColor: WidgetStatePropertyAll<Color>(tokens.primary),
+          side: WidgetStatePropertyAll<BorderSide>(
+            BorderSide(color: tokens.border, width: 1.5),
+          ),
+          shape: WidgetStatePropertyAll<OutlinedBorder>(
             RoundedRectangleBorder(
-              borderRadius: BorderRadius.all(Radius.circular(16)),
+              borderRadius: BorderRadius.circular(AppRadius.control),
             ),
           ),
+          minimumSize: const WidgetStatePropertyAll<Size>(Size(44, 48)),
           padding: const WidgetStatePropertyAll<EdgeInsetsGeometry>(
-            EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+            EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+          ),
+          textStyle: WidgetStatePropertyAll<TextStyle>(
+            textTheme.labelLarge!.copyWith(fontSize: 16),
           ),
         ),
       ),
-      textTheme: const TextTheme(
-        displaySmall: TextStyle(fontWeight: FontWeight.w800),
-        headlineSmall: TextStyle(fontWeight: FontWeight.w700),
-        titleLarge: TextStyle(fontWeight: FontWeight.w700),
-        bodyLarge: TextStyle(height: 1.35),
+      switchTheme: SwitchThemeData(
+        thumbColor: const WidgetStatePropertyAll<Color>(Colors.white),
+        trackColor: WidgetStateProperty.resolveWith<Color?>((
+          Set<WidgetState> states,
+        ) {
+          if (states.contains(WidgetState.selected)) return tokens.success;
+          return tokens.border;
+        }),
+        trackOutlineColor: const WidgetStatePropertyAll<Color?>(
+          Colors.transparent,
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: tokens.paper,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.card),
+        ),
       ),
     );
   }
+
+  /// Cupertino counterpart so Cupertino widgets (switches, segmented
+  /// controls, activity indicators, sheets) match the Material tree.
+  static CupertinoThemeData cupertinoTheme(Brightness brightness) {
+    final AppThemeTokens tokens = brightness == Brightness.dark
+        ? AppThemeTokens.dark
+        : AppThemeTokens.light;
+    final TextTheme material = _textTheme(tokens);
+    return CupertinoThemeData(
+      brightness: brightness,
+      primaryColor: tokens.primary,
+      scaffoldBackgroundColor: tokens.appBackground,
+      barBackgroundColor: tokens.paper,
+      textTheme: CupertinoTextThemeData(
+        primaryColor: tokens.primary,
+        textStyle: material.bodyLarge!,
+        actionTextStyle: material.labelLarge!.copyWith(color: tokens.primary),
+        navTitleTextStyle: material.titleMedium!,
+        navLargeTitleTextStyle: material.headlineMedium ?? material.titleLarge!,
+        pickerTextStyle: material.bodyLarge!,
+        dateTimePickerTextStyle: material.bodyLarge!,
+      ),
+    );
+  }
+
+  static ThemeData get lightTheme =>
+      _buildTheme(AppThemeTokens.light, Brightness.light);
+
+  static ThemeData get darkTheme =>
+      _buildTheme(AppThemeTokens.dark, Brightness.dark);
 }

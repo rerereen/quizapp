@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import 'screens/home/home_screen.dart';
@@ -22,6 +23,9 @@ class MyApp extends StatelessWidget {
     return ListenableBuilder(
       listenable: SettingsService.instance,
       builder: (BuildContext context, Widget? child) {
+        final Brightness brightness = SettingsService.instance.darkMode
+            ? Brightness.dark
+            : Brightness.light;
         return MaterialApp(
           debugShowCheckedModeBanner: false,
           title: 'History of Villasis',
@@ -32,7 +36,10 @@ class MyApp extends StatelessWidget {
             data: MediaQuery.of(context).copyWith(
               textScaler: TextScaler.linear(SettingsService.instance.textSize.scaleFactor),
             ),
-            child: child!,
+            child: CupertinoTheme(
+              data: AppTheme.cupertinoTheme(brightness),
+              child: child!,
+            ),
           ),
           initialRoute: HomeScreen.routeName,
           routes: <String, WidgetBuilder>{
@@ -48,3 +55,4 @@ class MyApp extends StatelessWidget {
     );
   }
 }
+

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -9,6 +10,8 @@ import '../../models/history_quiz_models.dart';
 import '../../services/general_question_data_service.dart';
 import '../../services/sound_service.dart';
 import '../../services/stats_service.dart';
+import '../../theme/app_tokens.dart';
+import '../../widgets/common/common.dart';
 
 class SurvivalModeScreen extends StatelessWidget {
   const SurvivalModeScreen({super.key});
@@ -34,39 +37,25 @@ class _CasualLevelSelect extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Casual Mode')),
-      body: GridView.builder(
-        padding: const EdgeInsets.all(20),
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
-          crossAxisSpacing: 12,
-          mainAxisSpacing: 12,
-          childAspectRatio: 1.05,
-        ),
-        itemCount: 5,
-        itemBuilder: (BuildContext context, int index) => InkWell(
-          borderRadius: BorderRadius.circular(10),
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => _StandardQuizScreen(casualLevel: index + 1),
-            ),
+      appBar: const AppHeader(title: 'Casual Mode'),
+      body: SafeArea(
+        child: GridView.builder(
+          padding: const EdgeInsets.all(20),
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 12,
+            childAspectRatio: 1.05,
           ),
-          child: Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Icon(Icons.menu_book_rounded,
-                      color: Theme.of(context).colorScheme.secondary),
-                  const Spacer(),
-                  Text('LEVEL ${index + 1}',
-                      style: Theme.of(context).textTheme.titleLarge),
-                  const SizedBox(height: 4),
-                  const Text('10 questions'),
-                  const SizedBox(height: 8),
-                  const Text('☆☆☆', style: TextStyle(fontSize: 18)),
-                ],
+          itemCount: 5,
+          itemBuilder: (BuildContext context, int index) => LevelCard(
+            icon: Icons.menu_book_rounded,
+            title: 'LEVEL ${index + 1}',
+            questionCount: 10,
+            stars: 0,
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => _StandardQuizScreen(casualLevel: index + 1),
               ),
             ),
           ),
@@ -101,6 +90,8 @@ class _StandardQuizScreenState extends State<_StandardQuizScreen> {
   Timer? _questionTimer;
   bool _loading = true;
   bool _answered = false;
+  bool _revealed = false;
+  QuestionChoice? _selectedChoice;
 
   @override
   void initState() {
@@ -166,6 +157,7 @@ class _StandardQuizScreenState extends State<_StandardQuizScreen> {
     unawaited(SoundService.instance.play(SoundEffect.incorrectAnswer));
     setState(() {
       _answered = true;
+      _revealed = true;
       _streak = 0;
       _lives--;
     });
@@ -174,22 +166,30 @@ class _StandardQuizScreenState extends State<_StandardQuizScreen> {
   void _answer(QuestionChoice choice) {
     if (_answered) return;
     _questionTimer?.cancel();
-    final bool correct = choice.id == _questions[_index].correctChoiceId;
-    correct ? HapticFeedback.mediumImpact() : HapticFeedback.heavyImpact();
-    unawaited(SoundService.instance.play(
-      correct ? SoundEffect.correctAnswer : SoundEffect.incorrectAnswer,
-    ));
+    HapticFeedback.lightImpact();
     setState(() {
       _answered = true;
-      if (correct) {
-        _correctCount++;
-        _streak++;
-        if (_streak > _bestStreak) _bestStreak = _streak;
-        _score += 1 + (_streak ~/ 5);
-      } else {
-        _streak = 0;
-        if (widget.survival) _lives--;
-      }
+      _selectedChoice = choice;
+    });
+    Future<void>.delayed(const Duration(milliseconds: 260), () {
+      if (!mounted) return;
+      final bool correct = choice.id == _questions[_index].correctChoiceId;
+      correct ? HapticFeedback.mediumImpact() : HapticFeedback.heavyImpact();
+      unawaited(SoundService.instance.play(
+        correct ? SoundEffect.correctAnswer : SoundEffect.incorrectAnswer,
+      ));
+      setState(() {
+        _revealed = true;
+        if (correct) {
+          _correctCount++;
+          _streak++;
+          if (_streak > _bestStreak) _bestStreak = _streak;
+          _score += 1 + (_streak ~/ 5);
+        } else {
+          _streak = 0;
+          if (widget.survival) _lives--;
+        }
+      });
     });
   }
 
@@ -216,69 +216,104 @@ class _StandardQuizScreenState extends State<_StandardQuizScreen> {
     setState(() {
       _index++;
       _answered = false;
+      _revealed = false;
+      _selectedChoice = null;
     });
     _startQuestionTimer();
   }
 
+  AnswerOptionState _stateFor(QuestionChoice choice) {
+    final bool isCorrectChoice = choice.id == _questions[_index].correctChoiceId;
+    if (!_revealed) {
+      return _selectedChoice?.id == choice.id
+          ? AnswerOptionState.selected
+          : AnswerOptionState.defaultState;
+    }
+    if (isCorrectChoice) return AnswerOptionState.correct;
+    if (_selectedChoice?.id == choice.id) return AnswerOptionState.incorrect;
+    return AnswerOptionState.defaultState;
+  }
+
   @override
   Widget build(BuildContext context) {
-    if (_loading) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (_loading) {
+      return const Scaffold(
+        body: Center(child: CupertinoActivityIndicator(radius: 16)),
+      );
+    }
     final GeneralQuestion question = _questions[_index];
-    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final AppThemeTokens tokens = context.tokens;
     return Scaffold(
-      appBar: AppBar(title: Text(widget.survival ? 'Survival Run' : 'Casual Level ${widget.casualLevel}')),
+      appBar: AppHeader(
+        title: widget.survival ? 'Survival Run' : 'Casual Level ${widget.casualLevel}',
+      ),
       bottomNavigationBar: SafeArea(
         minimum: const EdgeInsets.all(16),
-        child: _answered
-            ? ElevatedButton.icon(
+        child: _revealed
+            ? PrimaryButton(
+                label: _lives == 0 ? 'END RUN' : 'NEXT QUESTION',
+                icon: Icons.arrow_forward_rounded,
                 onPressed: _next,
-                icon: const Icon(Icons.arrow_forward_rounded),
-                label: Text(_lives == 0 ? 'END RUN' : 'NEXT QUESTION'),
               )
             : const SizedBox.shrink(),
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: widget.survival ? const Color(0xFF333333) : scheme.secondary.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Row(
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: <Widget>[
-                  Text('${_index + 1} / ${_questions.length}', style: TextStyle(color: widget.survival ? Colors.white : scheme.primary, fontWeight: FontWeight.w700)),
-                  if (widget.survival) Text('LIVES $_lives  STREAK $_streak  ⏱ $_secondsLeft s', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)) else Text('RELAXED PLAY', style: TextStyle(color: scheme.primary, fontWeight: FontWeight.w700)),
+                  Text(
+                    '${_index + 1} / ${_questions.length}',
+                    style: Theme.of(context).textTheme.labelLarge,
+                  ),
+                  Flexible(
+                    child: Wrap(
+                      alignment: WrapAlignment.end,
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: widget.survival
+                          ? <Widget>[
+                              StatChip(icon: Icons.favorite_rounded, label: '$_lives', color: tokens.danger),
+                              StatChip(icon: Icons.local_fire_department_rounded, label: '$_streak', color: tokens.gold),
+                              StatChip(icon: Icons.timer_rounded, label: '${_secondsLeft}s'),
+                            ]
+                          : const <Widget>[
+                              StatChip(icon: Icons.self_improvement_rounded, label: 'RELAXED PLAY'),
+                            ],
+                    ),
+                  ),
                 ],
               ),
-            ),
-            if (widget.survival) ...<Widget>[
               const SizedBox(height: 10),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: LinearProgressIndicator(
+              AppProgressBar(
+                value: (_index + 1) / _questions.length,
+                semanticLabel: 'Question progress',
+              ),
+              if (widget.survival) ...<Widget>[
+                const SizedBox(height: 10),
+                AppProgressBar(
                   value: _secondsLeft / _questionSeconds,
-                  minHeight: 6,
-                  backgroundColor: scheme.outlineVariant,
-                  color: _secondsLeft <= 5 ? Colors.redAccent : scheme.primary,
+                  color: _secondsLeft <= 5 ? tokens.danger : tokens.primary,
+                  semanticLabel: 'Time remaining',
                 ),
-              ),
+              ],
+              const SizedBox(height: 20),
+              Text(question.prompt, style: Theme.of(context).textTheme.headlineSmall),
+              const SizedBox(height: 24),
+              for (final QuestionChoice choice in question.choices) ...<Widget>[
+                AnswerOptionButton(
+                  label: choice.text,
+                  state: _stateFor(choice),
+                  onTap: () => _answer(choice),
+                ),
+                const SizedBox(height: 10),
+              ],
             ],
-            const SizedBox(height: 20),
-            Text(question.prompt, style: Theme.of(context).textTheme.headlineSmall),
-            const SizedBox(height: 24),
-            for (final QuestionChoice choice in question.choices) ...<Widget>[
-              OutlinedButton(
-                onPressed: _answered ? null : () => _answer(choice),
-                child: Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Text(choice.text)),
-              ),
-              const SizedBox(height: 10),
-            ],
-          ],
+          ),
         ),
       ),
     );
@@ -293,15 +328,21 @@ class _ModeResultScreen extends StatelessWidget {
   final int? casualLevel;
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Results')),
-    body: Center(child: Padding(padding: const EdgeInsets.all(20), child: Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
-      Icon(survival ? Icons.shield_rounded : Icons.star_rounded, size: 56, color: Theme.of(context).colorScheme.primary),
-      const SizedBox(height: 16),
-      Text('$score / $total', style: Theme.of(context).textTheme.displaySmall),
-      const SizedBox(height: 8),
-      Text(survival ? 'Survival score' : 'Casual Level $casualLevel complete'),
-      const SizedBox(height: 24),
-      ElevatedButton(onPressed: () => Navigator.of(context).pushNamedAndRemoveUntil('/home', (Route<dynamic> route) => false), child: const Text('HOME')),
-    ]))),
+    appBar: const AppHeader(title: 'Results'),
+    body: SafeArea(
+      child: Center(child: Padding(padding: const EdgeInsets.all(20), child: Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
+        Icon(survival ? Icons.shield_rounded : Icons.star_rounded, size: 56, color: Theme.of(context).colorScheme.primary),
+        const SizedBox(height: 16),
+        Text('$score / $total', style: Theme.of(context).textTheme.displaySmall),
+        const SizedBox(height: 8),
+        Text(survival ? 'Survival score' : 'Casual Level $casualLevel complete'),
+        const SizedBox(height: 24),
+        PrimaryButton(
+          label: 'HOME',
+          expand: false,
+          onPressed: () => Navigator.of(context).pushNamedAndRemoveUntil('/home', (Route<dynamic> route) => false),
+        ),
+      ]))),
+    ),
   );
 }
