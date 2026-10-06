@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -22,38 +21,50 @@ class AnswerOptionButton extends StatelessWidget {
   final VoidCallback? onTap;
 
   bool get _answered =>
-      state == AnswerOptionState.correct || state == AnswerOptionState.incorrect;
+      state == AnswerOptionState.correct ||
+      state == AnswerOptionState.incorrect;
 
   @override
   Widget build(BuildContext context) {
     final AppThemeTokens tokens = context.tokens;
-    final (Color bg, Color border, Color fg, IconData? trailingIcon) =
-        switch (state) {
-          AnswerOptionState.defaultState => (
-            tokens.paper,
-            tokens.border,
-            tokens.ink,
-            null,
-          ),
-          AnswerOptionState.selected => (
-            tokens.paper,
-            tokens.gold,
-            tokens.ink,
-            null,
-          ),
-          AnswerOptionState.correct => (
-            tokens.success.withValues(alpha: 0.14),
-            tokens.success,
-            tokens.success,
-            CupertinoIcons.check_mark_circled_solid,
-          ),
-          AnswerOptionState.incorrect => (
-            tokens.danger.withValues(alpha: 0.14),
-            tokens.danger,
-            tokens.danger,
-            CupertinoIcons.xmark_circle_fill,
-          ),
-        };
+    final (
+      Color bg,
+      Color border,
+      Color fg,
+      IconData indicatorIcon,
+    ) = switch (state) {
+      AnswerOptionState.defaultState => (
+        tokens.paper,
+        tokens.border,
+        tokens.ink,
+        Icons.radio_button_unchecked_rounded,
+      ),
+      AnswerOptionState.selected => (
+        tokens.gold.withValues(alpha: 0.12),
+        tokens.gold,
+        tokens.ink,
+        Icons.radio_button_checked_rounded,
+      ),
+      AnswerOptionState.correct => (
+        tokens.success.withValues(alpha: 0.14),
+        tokens.success,
+        tokens.success,
+        Icons.check_circle_rounded,
+      ),
+      AnswerOptionState.incorrect => (
+        tokens.danger.withValues(alpha: 0.14),
+        tokens.danger,
+        tokens.danger,
+        Icons.cancel_rounded,
+      ),
+    };
+
+    final Color indicatorColor = switch (state) {
+      AnswerOptionState.defaultState => tokens.border,
+      AnswerOptionState.selected => tokens.gold,
+      AnswerOptionState.correct => tokens.success,
+      AnswerOptionState.incorrect => tokens.danger,
+    };
 
     final String stateLabel = switch (state) {
       AnswerOptionState.defaultState => '',
@@ -80,10 +91,7 @@ class AnswerOptionButton extends StatelessWidget {
                   },
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 180),
-              padding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 14,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               decoration: BoxDecoration(
                 color: bg,
                 borderRadius: BorderRadius.circular(AppRadius.control),
@@ -91,9 +99,37 @@ class AnswerOptionButton extends StatelessWidget {
                   color: border,
                   width: state == AnswerOptionState.defaultState ? 1 : 1.5,
                 ),
+                boxShadow: state == AnswerOptionState.selected
+                    ? <BoxShadow>[
+                        BoxShadow(
+                          color: tokens.gold.withValues(alpha: 0.12),
+                          blurRadius: 10,
+                          offset: const Offset(0, 3),
+                        ),
+                      ]
+                    : null,
               ),
               child: Row(
                 children: <Widget>[
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 180),
+                    transitionBuilder:
+                        (Widget child, Animation<double> animation) =>
+                            ScaleTransition(
+                              scale: animation,
+                              child: FadeTransition(
+                                opacity: animation,
+                                child: child,
+                              ),
+                            ),
+                    child: Icon(
+                      indicatorIcon,
+                      key: ValueKey<AnswerOptionState>(state),
+                      color: indicatorColor,
+                      size: 22,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Text(
                       label,
@@ -102,10 +138,6 @@ class AnswerOptionButton extends StatelessWidget {
                       ).textTheme.bodyLarge?.copyWith(color: fg),
                     ),
                   ),
-                  if (trailingIcon != null) ...<Widget>[
-                    const SizedBox(width: 8),
-                    Icon(trailingIcon, color: fg, size: 22),
-                  ],
                 ],
               ),
             ),
