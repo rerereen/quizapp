@@ -3,17 +3,17 @@
   "title": "History of Villasis, Pangasinan",
   "guideName": "Juan dela Cruz",
   "introduction": [
-    "Maayo! I'm Juan dela Cruz, your guide. We'll travel back in time, from a forest called Pandoyocan to the town you know today.",
-    "Each chapter has a short story, then a few quick questions — answer well to earn stars! Ready to begin?"
+    {"text": "Maayo! I'm Juan dela Cruz, your guide. We'll travel back in time, from a forest called Pandoyocan to the town you know today.", "speak": true},
+    {"text": "Each chapter has a short story, then a few quick questions — answer well to earn stars! Ready to begin?", "speak": true}
   ],
   "chapters": [
     {
       "id": "chapter_1",
       "title": "Etymology of Pandoyocan",
       "narration": [
-        "The present Municipality of Villasis was a barrio of Malasiqui in the early 17th century, known then as Pandoyocan — a frontier settlement deep in the forests of southeastern Pangasinan, its jurisdiction reaching Asingan, Sta. Maria, Urdaneta, Sto. Tomas and Alcala.",
-        "Few people lived there since farmland was scarce, but its forest held a nesting ground of bees called oyocan. The abundance of honey drew Spaniards and neighbors to settle, so the place became known as Pandoyocan, colony of bees.",
-        "Its bees produced honey called allid and bee wax used for cloth weaving. The forest also supplied timber — even for a Spanish navy vessel built at Lingayen — while the Agno River yielded gold dust called mocmoc."
+        {"text": "The present Municipality of Villasis was a barrio of Malasiqui in the early 17th century, known then as Pandoyocan — a frontier settlement deep in the forests of southeastern Pangasinan, its jurisdiction reaching Asingan, Sta. Maria, Urdaneta, Sto. Tomas and Alcala.", "speak": true},
+        {"text": "Few people lived there since farmland was scarce, but its forest held a nesting ground of bees called oyocan. The abundance of honey drew Spaniards and neighbors to settle, so the place became known as Pandoyocan, colony of bees.", "speak": true},
+        {"text": "Its bees produced honey called allid and bee wax used for cloth weaving. The forest also supplied timber — even for a Spanish navy vessel built at Lingayen — while the Agno River yielded gold dust called mocmoc.", "speak": true}
       ],
       "questions": [
         {
@@ -82,9 +82,9 @@
       "id": "chapter_2",
       "title": "Historical Development and Establishment as a Pueblo",
       "narration": [
-        "Villasis was founded in the first decade of the 19th century, rebuilt from the remnants of ancient Pandoyocan after friars in Malasiqui and Fr. Fernando Sta. Maria petitioned to elevate it into a pueblo.",
-        "On October 18, 1759, Bishop Miguel Espelita — the first Filipino Archbishop and Governor General — granted authority to establish the town. Its first officials were elected on May 13, 1760.",
-        "A Dominican priest became curate, though the convent wasn't accepted until 1763. The Palaris Revolt (1762-1764) reduced it to 150 tributes, but it endured — placed under the vicar of Sinapog, now Asingan, in 1769, with no further record after 1773."
+        {"text": "Villasis was founded in the first decade of the 19th century, rebuilt from the remnants of ancient Pandoyocan after friars in Malasiqui and Fr. Fernando Sta. Maria petitioned to elevate it into a pueblo.", "speak": true},
+        {"text": "On October 18, 1759, Bishop Miguel Espelita — the first Filipino Archbishop and Governor General — granted authority to establish the town. Its first officials were elected on May 13, 1760.", "speak": true},
+        {"text": "A Dominican priest became curate, though the convent wasn't accepted until 1763. The Palaris Revolt (1762-1764) reduced it to 150 tributes, but it endured — placed under the vicar of Sinapog, now Asingan, in 1769, with no further record after 1773.", "speak": true}
       ],
       "questions": [
         {
@@ -153,9 +153,9 @@
       "id": "chapter_3",
       "title": "The Palaris Revolt and Restoration Attempts",
       "narration": [
-        "Ilocano migrants settled in Villasis through the 18th and 19th centuries. In 1782, Pantaleon Perez — known as Juan de la Cruz Palaris — led an uprising against forced labor without pay.",
-        "Many fled, leaving the place almost deserted, and it was again turned into a barrio under Malasiqui. It was one of Pandoyocan's darkest periods.",
-        "Leaders like Don Remegio Macaraeg, Don Aurelio Figueroa and Don Gabriel de la Cruz spent years trying to restore it — and after much hardship, it finally became a separate municipality again."
+        {"text": "Ilocano migrants settled in Villasis through the 18th and 19th centuries. In 1782, Pantaleon Perez — known as Juan de la Cruz Palaris — led an uprising against forced labor without pay.", "speak": true},
+        {"text": "Many fled, leaving the place almost deserted, and it was again turned into a barrio under Malasiqui. It was one of Pandoyocan's darkest periods.", "speak": true},
+        {"text": "Leaders like Don Remegio Macaraeg, Don Aurelio Figueroa and Don Gabriel de la Cruz spent years trying to restore it — and after much hardship, it finally became a separate municipality again.", "speak": true}
       ],
       "questions": [
         {
@@ -224,9 +224,9 @@
       "id": "chapter_4",
       "title": "The Creation and Founding of the Town of Villasis",
       "narration": [
-        "More migrants arrived by the turn of the 19th century, and residents petitioned to restore their municipality. On June 22, 1804, a royal decree ordered Pandoyocan's reconstitution.",
-        "After delays, residents petitioned again to re-establish the town and rename it Villasis, honoring Governor Rafael Maria de Aguilar's family name. Governor Felgueras granted it on March 2, 1807.",
-        "Another version credits Spanish colonizer Don Antonio Urbiztondo y Villasis instead — unverified, but the belief traditionally accepted today."
+        {"text": "More migrants arrived by the turn of the 19th century, and residents petitioned to restore their municipality. On June 22, 1804, a royal decree ordered Pandoyocan's reconstitution.", "speak": true},
+        {"text": "After delays, residents petitioned again to re-establish the town and rename it Villasis, honoring Governor Rafael Maria de Aguilar's family name. Governor Felgueras granted it on March 2, 1807.", "speak": true},
+        {"text": "Another version credits Spanish colonizer Don Antonio Urbiztondo y Villasis instead — unverified, but the belief traditionally accepted today.", "speak": true}
       ],
       "questions": [
         {
@@ -295,9 +295,9 @@
       "id": "chapter_5",
       "title": "Villasis Today",
       "narration": [
-        "Tributes had dwindled to 92 from 300, and the Dominican Father wanted the town center moved to Macayo, where a chapel already stood — so the site moved and Pandoyocan became a mere barrio of Villasis.",
-        "In 1841, Villasis finally became a town-parish, including the visita of Panaglagbang, now Rosales. Today it has the Poblacion and 16 barangays.",
-        "Sitting along the National Highway between Region I, the Cordillera and southern Luzon, Villasis has grown into one of Pangasinan's most progressive towns — flourishing on rice, corn and tobacco, and celebrating an annual fiesta for its patron, Saint Anthony the Abbot."
+        {"text": "Tributes had dwindled to 92 from 300, and the Dominican Father wanted the town center moved to Macayo, where a chapel already stood — so the site moved and Pandoyocan became a mere barrio of Villasis.", "speak": true},
+        {"text": "In 1841, Villasis finally became a town-parish, including the visita of Panaglagbang, now Rosales. Today it has the Poblacion and 16 barangays.", "speak": true},
+        {"text": "Sitting along the National Highway between Region I, the Cordillera and southern Luzon, Villasis has grown into one of Pangasinan's most progressive towns — flourishing on rice, corn and tobacco, and celebrating an annual fiesta for its patron, Saint Anthony the Abbot.", "speak": true}
       ],
       "questions": [
         {

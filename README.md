@@ -2,6 +2,39 @@
 
 A new Flutter project.
 
+## Story narration
+
+Story narration is controlled separately from sound effects in Settings. Mark
+an introduction or chapter passage as `{"text": "...", "speak": true}` in
+`assets/data/villasis_history.json` to read it aloud; plain strings or passages
+without `speak: true` remain silent. Story-mode quiz questions and feedback
+are also narrated; choices and the player's answers are not. The play button
+repeats the current text, and Stop ends playback. Feedback continues to the
+next question after speech finishes or is stopped.
+
+Speech uses the device's default voice. `flutter_tts` supports Android, iOS,
+macOS, Windows and web; Linux and devices without a working voice retain the
+text and game controls. Browser autoplay policies can require a user gesture.
+Pronunciation varies by voice: have a local speaker check Pandoyocan, oyocan,
+and mocmoc on target devices before relying on a particular voice or phonetic
+substitution.
+
+## Sound effects
+
+The sound-effects setting enables a generic system click on Android and iOS,
+or a system alert on Windows, macOS and Linux, for the existing correct-answer,
+incorrect-answer, timeout and chapter-completion hooks. The same sound is used
+for each event. Sounds depend on the device and system settings, and Flutter
+does not play system sounds on the web. System sounds use device volume, so
+the app's saved sound-volume preference is not applied. The sound-effects
+switch controls quiz effects; other platform UI sounds may still be audible.
+
+There are no bundled sound effects yet. For distinct, consistent audio, add
+appropriately licensed assets for correct answers, incorrect answers/timeouts,
+chapter completion, button taps and game over, plus an audio player capable of
+per-effect volume control. Button-tap and game-over events also need call sites;
+they are defined but not currently triggered.
+
 ## Getting Started
 
 This project is a starting point for a Flutter application.

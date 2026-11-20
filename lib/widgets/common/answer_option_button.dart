@@ -83,6 +83,7 @@ class AnswerOptionButton extends StatelessWidget {
           color: Colors.transparent,
           child: InkWell(
             borderRadius: BorderRadius.circular(AppRadius.control),
+            enableFeedback: false,
             onTap: _answered
                 ? null
                 : () {

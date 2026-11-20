@@ -27,17 +27,36 @@ class HistoryQuestion {
   final String feedbackCorrect;
   final String feedbackIncorrect;
 
-  factory HistoryQuestion.fromJson(Map<String, dynamic> json) => HistoryQuestion(
-    id: (json['id'] ?? '').toString(),
-    prompt: (json['prompt'] ?? '').toString(),
-    choices: (json['choices'] as List<dynamic>? ?? <dynamic>[])
-        .whereType<Map<String, dynamic>>()
-        .map(QuestionChoice.fromJson)
-        .toList(growable: false),
-    correctChoiceId: (json['correctChoiceId'] ?? '').toString(),
-    feedbackCorrect: (json['feedbackCorrect'] ?? '').toString(),
-    feedbackIncorrect: (json['feedbackIncorrect'] ?? '').toString(),
-  );
+  factory HistoryQuestion.fromJson(Map<String, dynamic> json) =>
+      HistoryQuestion(
+        id: (json['id'] ?? '').toString(),
+        prompt: (json['prompt'] ?? '').toString(),
+        choices: (json['choices'] as List<dynamic>? ?? <dynamic>[])
+            .whereType<Map<String, dynamic>>()
+            .map(QuestionChoice.fromJson)
+            .toList(growable: false),
+        correctChoiceId: (json['correctChoiceId'] ?? '').toString(),
+        feedbackCorrect: (json['feedbackCorrect'] ?? '').toString(),
+        feedbackIncorrect: (json['feedbackIncorrect'] ?? '').toString(),
+      );
+}
+
+class StoryPassage {
+  const StoryPassage({required this.text, this.speak = false});
+
+  final String text;
+  final bool speak;
+
+  factory StoryPassage.fromJson(dynamic value) {
+    if (value is String) return StoryPassage(text: value);
+    if (value is Map<String, dynamic> && value['text'] is String) {
+      return StoryPassage(
+        text: value['text'] as String,
+        speak: value['speak'] == true,
+      );
+    }
+    throw const FormatException('Invalid story passage.');
+  }
 }
 
 class HistoryChapter {
@@ -50,14 +69,14 @@ class HistoryChapter {
 
   final String id;
   final String title;
-  final List<String> narration;
+  final List<StoryPassage> narration;
   final List<HistoryQuestion> questions;
 
   factory HistoryChapter.fromJson(Map<String, dynamic> json) => HistoryChapter(
     id: (json['id'] ?? '').toString(),
     title: (json['title'] ?? '').toString(),
     narration: (json['narration'] as List<dynamic>? ?? <dynamic>[])
-        .map((dynamic item) => item.toString())
+        .map(StoryPassage.fromJson)
         .toList(growable: false),
     questions: (json['questions'] as List<dynamic>? ?? <dynamic>[])
         .whereType<Map<String, dynamic>>()
@@ -78,7 +97,7 @@ class VillasisHistoryData {
   final String id;
   final String title;
   final String guideName;
-  final List<String> introduction;
+  final List<StoryPassage> introduction;
   final List<HistoryChapter> chapters;
 
   factory VillasisHistoryData.fromJson(Map<String, dynamic> json) =>
@@ -87,7 +106,7 @@ class VillasisHistoryData {
         title: (json['title'] ?? '').toString(),
         guideName: (json['guideName'] ?? '').toString(),
         introduction: (json['introduction'] as List<dynamic>? ?? <dynamic>[])
-            .map((dynamic item) => item.toString())
+            .map(StoryPassage.fromJson)
             .toList(growable: false),
         chapters: (json['chapters'] as List<dynamic>? ?? <dynamic>[])
             .whereType<Map<String, dynamic>>()

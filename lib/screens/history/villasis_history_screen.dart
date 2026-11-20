@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
@@ -8,25 +9,33 @@ import 'package:flutter/services.dart';
 import '../../models/history_quiz_models.dart';
 import '../../services/history_progress_service.dart';
 import '../../services/history_quiz_data_service.dart';
+import '../../services/settings_service.dart';
 import '../../services/sound_service.dart';
 import '../../services/stats_service.dart';
+import '../../services/story_narration_service.dart';
 import '../../theme/app_tokens.dart';
 import '../../widgets/common/common.dart';
+
+final RouteObserver<ModalRoute<dynamic>> historyRouteObserver =
+    RouteObserver<ModalRoute<dynamic>>();
 
 class VillasisHistoryScreen extends StatefulWidget {
   const VillasisHistoryScreen({
     super.key,
     this.assetPath = 'assets/data/villasis_history.json',
+    this.narrationController,
   });
 
   static const String routeName = '/villasis-history';
   final String assetPath;
+  final StoryNarrationController? narrationController;
 
   @override
   State<VillasisHistoryScreen> createState() => _VillasisHistoryScreenState();
 }
 
-class _VillasisHistoryScreenState extends State<VillasisHistoryScreen> {
+class _VillasisHistoryScreenState extends State<VillasisHistoryScreen>
+    with WidgetsBindingObserver, RouteAware {
   final ScrollController _scrollController = ScrollController();
   final List<_ChatMessage> _messages = <_ChatMessage>[];
   final List<int> _chapterScores = <int>[];
@@ -43,11 +52,59 @@ class _VillasisHistoryScreenState extends State<VillasisHistoryScreen> {
   Future<void> _guideMessageQueue = Future<void>.value();
   QuestionChoice? _revealedChoice;
   bool _revealCorrect = false;
+  late final StoryNarrationController _narration;
+  StoryPassage? _currentPassage;
+  bool _routeActive = true;
+  bool _appActive = true;
+  ModalRoute<dynamic>? _route;
+
+  bool get _screenActive => _routeActive && _appActive;
 
   @override
   void initState() {
     super.initState();
+    _narration = widget.narrationController ?? StoryNarrationService();
+    SettingsService.instance.addListener(_settingsChanged);
+    WidgetsBinding.instance.addObserver(this);
     _loadStory();
+  }
+
+  void _settingsChanged() {
+    if (!SettingsService.instance.narrationEnabled) _narration.stop();
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _appActive = state == AppLifecycleState.resumed;
+    if (state != AppLifecycleState.resumed) _narration.stop();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final ModalRoute<dynamic>? route = ModalRoute.of(context);
+    if (route != _route) {
+      historyRouteObserver.unsubscribe(this);
+      _route = route;
+      if (route != null) historyRouteObserver.subscribe(this, route);
+    }
+  }
+
+  @override
+  void didPushNext() {
+    _routeActive = false;
+    _narration.stop();
+  }
+
+  @override
+  void didPopNext() {
+    _routeActive = true;
+  }
+
+  void _stopPassage() {
+    _currentPassage = null;
+    _narration.stop();
   }
 
   Future<void> _loadStory() async {
@@ -67,6 +124,7 @@ class _VillasisHistoryScreenState extends State<VillasisHistoryScreen> {
         return;
       }
       final HistoryProgress? saved = await HistoryProgress.load(data.id);
+      if (!mounted) return;
       if (saved != null && saved.chapterIndex < data.chapters.length) {
         await _resumeFromProgress(saved);
         return;
@@ -107,7 +165,7 @@ class _VillasisHistoryScreenState extends State<VillasisHistoryScreen> {
       isLabel: true,
     );
     if (_isNarrationStage) {
-      await _addGuideMessage(chapter.narration[_narrationIndex]);
+      await _addStoryPassage(chapter.narration[_narrationIndex]);
     } else {
       await _askCurrentQuestion();
     }
@@ -118,16 +176,17 @@ class _VillasisHistoryScreenState extends State<VillasisHistoryScreen> {
       _isIntroStage = true;
       _introIndex = 0;
     });
-    await _addGuideMessage(_data!.introduction.first);
+    await _addStoryPassage(_data!.introduction.first);
   }
 
   Future<void> _showNextIntro() async {
     if (!_isIntroStage) return;
+    _stopPassage();
     HapticFeedback.selectionClick();
-    final List<String> introduction = _data!.introduction;
+    final List<StoryPassage> introduction = _data!.introduction;
     if (_introIndex + 1 < introduction.length) {
       setState(() => _introIndex++);
-      await _addGuideMessage(introduction[_introIndex]);
+      await _addStoryPassage(introduction[_introIndex]);
       return;
     }
     setState(() {
@@ -154,19 +213,20 @@ class _VillasisHistoryScreenState extends State<VillasisHistoryScreen> {
       await _askCurrentQuestion();
       return;
     }
-    await _addGuideMessage(chapter.narration.first);
+    await _addStoryPassage(chapter.narration.first);
   }
 
   Future<void> _showNextNarration() async {
     if (!_isNarrationStage) {
       return;
     }
+    _stopPassage();
     HapticFeedback.selectionClick();
     final HistoryChapter chapter = _data!.chapters[_chapterIndex];
     if (_narrationIndex + 1 < chapter.narration.length) {
       setState(() => _narrationIndex++);
       await _saveProgress();
-      await _addGuideMessage(chapter.narration[_narrationIndex]);
+      await _addStoryPassage(chapter.narration[_narrationIndex]);
       return;
     }
 
@@ -181,15 +241,43 @@ class _VillasisHistoryScreenState extends State<VillasisHistoryScreen> {
   Future<void> _askCurrentQuestion() async {
     final HistoryQuestion question =
         _data!.chapters[_chapterIndex].questions[_questionIndex];
-    await _addGuideMessage(question.prompt);
+    await _addSpokenGuideMessage(question.prompt);
     if (mounted) setState(() => _showChoices = true);
   }
 
-  Future<void> _addGuideMessage(String text, {bool isLabel = false}) async {
+  Future<void> _addStoryPassage(StoryPassage passage) =>
+      _addGuideMessage(passage.text, passage: passage);
+
+  Future<void> _addSpokenGuideMessage(String text) =>
+      _addGuideMessage(text, passage: StoryPassage(text: text, speak: true));
+
+  Future<void> _waitForNarration() async {
+    if (!_narration.isPlaying) return;
+    final Completer<void> finished = Completer<void>();
+    void listener() {
+      if (!_narration.isPlaying && !finished.isCompleted) {
+        finished.complete();
+      }
+    }
+
+    _narration.addListener(listener);
+    try {
+      listener();
+      await finished.future;
+    } finally {
+      _narration.removeListener(listener);
+    }
+  }
+
+  Future<void> _addGuideMessage(
+    String text, {
+    bool isLabel = false,
+    StoryPassage? passage,
+  }) async {
     if (!mounted) return;
     setState(() => _pendingGuideMessages++);
     final Future<void> queuedMessage = _guideMessageQueue.then(
-      (_) => _displayGuideMessage(text, isLabel: isLabel),
+      (_) => _displayGuideMessage(text, isLabel: isLabel, passage: passage),
     );
     _guideMessageQueue = queuedMessage;
     try {
@@ -200,20 +288,31 @@ class _VillasisHistoryScreenState extends State<VillasisHistoryScreen> {
     }
   }
 
-  Future<void> _displayGuideMessage(String text, {bool isLabel = false}) async {
+  Future<void> _displayGuideMessage(
+    String text, {
+    bool isLabel = false,
+    StoryPassage? passage,
+  }) async {
     await Future<void>.delayed(const Duration(milliseconds: 450));
     if (!mounted) return;
     final Completer<void>? typingCompleter = isLabel ? null : Completer<void>();
-    setState(
-      () => _messages.add(
+    setState(() {
+      _currentPassage = passage;
+      _messages.add(
         _ChatMessage(
           text: text,
           guideName: _data?.guideName ?? '',
           isLabel: isLabel,
           typingCompleter: typingCompleter,
         ),
-      ),
-    );
+      );
+    });
+    if (_screenActive &&
+        passage != null &&
+        passage.speak &&
+        SettingsService.instance.narrationEnabled) {
+      _narration.play(passage.text);
+    }
     _scrollToLatest();
     if (typingCompleter != null) await typingCompleter.future;
   }
@@ -234,6 +333,7 @@ class _VillasisHistoryScreenState extends State<VillasisHistoryScreen> {
 
   Future<void> _answer(QuestionChoice choice) async {
     if (!_showChoices || _revealedChoice != null) return;
+    _stopPassage();
     final HistoryQuestion question =
         _data!.chapters[_chapterIndex].questions[_questionIndex];
     final bool isCorrect = choice.id == question.correctChoiceId;
@@ -258,16 +358,20 @@ class _VillasisHistoryScreenState extends State<VillasisHistoryScreen> {
     });
 
     _scrollToLatest();
-    await _addGuideMessage(
+    await _addSpokenGuideMessage(
       isCorrect ? question.feedbackCorrect : question.feedbackIncorrect,
     );
     if (!mounted) return;
+    await _waitForNarration();
+    if (!mounted) return;
+    _stopPassage();
     if (_questionIndex + 1 < _data!.chapters[_chapterIndex].questions.length) {
       setState(() => _questionIndex++);
       await _saveProgress();
       await _askCurrentQuestion();
       return;
     }
+    setState(() {});
     await _celebrateChapterComplete();
     if (!mounted) return;
     if (_chapterIndex + 1 < _data!.chapters.length) {
@@ -332,6 +436,10 @@ class _VillasisHistoryScreenState extends State<VillasisHistoryScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    historyRouteObserver.unsubscribe(this);
+    SettingsService.instance.removeListener(_settingsChanged);
+    _narration.dispose();
     _scrollController.dispose();
     super.dispose();
   }
@@ -360,71 +468,120 @@ class _VillasisHistoryScreenState extends State<VillasisHistoryScreen> {
         ? _data!.chapters[_chapterIndex].questions[_questionIndex]
         : null;
     final bool showAdvanceButton = _isIntroStage || _isNarrationStage;
-    return Scaffold(
-      appBar: AppHeader(title: _data!.title),
-      body: SafeArea(
-        child: Column(
-          children: <Widget>[
-            Expanded(
-              child: ListView.builder(
-                controller: _scrollController,
-                padding: const EdgeInsets.all(16),
-                itemCount: _messages.length,
-                itemBuilder: (_, int index) => _MessageBubble(
-                  key: ValueKey<int>(index),
-                  message: _messages[index],
+    final int currentGuideIndex = _messages.lastIndexWhere(
+      (_ChatMessage message) => !message.isPlayer && !message.isLabel,
+    );
+    return PopScope(
+      onPopInvokedWithResult: (bool didPop, Object? result) {
+        if (didPop) {
+          _routeActive = false;
+          _stopPassage();
+        }
+      },
+      child: Scaffold(
+        appBar: AppHeader(title: _data!.title),
+        body: SafeArea(
+          child: Column(
+            children: <Widget>[
+              Expanded(
+                child: ListView.builder(
+                  controller: _scrollController,
+                  padding: const EdgeInsets.all(16),
+                  itemCount: _messages.length,
+                  itemBuilder: (_, int index) => _MessageBubble(
+                    key: ObjectKey(_messages[index]),
+                    message: _messages[index],
+                    isCurrentGuide: index == currentGuideIndex,
+                    reaction:
+                        index == currentGuideIndex && _revealedChoice != null
+                        ? (_revealCorrect
+                              ? _AvatarReaction.correct
+                              : _AvatarReaction.incorrect)
+                        : null,
+                  ),
                 ),
               ),
-            ),
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 260),
-              transitionBuilder: (Widget child, Animation<double> animation) {
-                final Animation<Offset> offset = Tween<Offset>(
-                  begin: const Offset(0, 0.06),
-                  end: Offset.zero,
-                ).animate(animation);
-                return FadeTransition(
-                  opacity: animation,
-                  child: SlideTransition(position: offset, child: child),
-                );
-              },
-              child: question == null
-                  ? const SizedBox.shrink(key: ValueKey<String>('no-choices'))
-                  : SafeArea(
-                      key: ValueKey<String>('$_chapterIndex-$_questionIndex'),
-                      top: false,
-                      minimum: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
-                          for (final QuestionChoice choice
-                              in question.choices) ...<Widget>[
-                            AnswerOptionButton(
-                              label: choice.text,
-                              state: _answerStateFor(choice),
-                              onTap: () => _answer(choice),
-                            ),
-                            const SizedBox(height: 8),
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 260),
+                transitionBuilder: (Widget child, Animation<double> animation) {
+                  final Animation<Offset> offset = Tween<Offset>(
+                    begin: const Offset(0, 0.06),
+                    end: Offset.zero,
+                  ).animate(animation);
+                  return FadeTransition(
+                    opacity: animation,
+                    child: SlideTransition(position: offset, child: child),
+                  );
+                },
+                child: question == null
+                    ? const SizedBox.shrink(key: ValueKey<String>('no-choices'))
+                    : SafeArea(
+                        key: ValueKey<String>('$_chapterIndex-$_questionIndex'),
+                        top: false,
+                        minimum: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            for (final QuestionChoice choice
+                                in question.choices) ...<Widget>[
+                              AnswerOptionButton(
+                                label: choice.text,
+                                state: _answerStateFor(choice),
+                                onTap: () => _answer(choice),
+                              ),
+                              const SizedBox(height: 8),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
-                    ),
-            ),
-            if (showAdvanceButton)
-              SafeArea(
-                top: false,
-                minimum: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                child: PrimaryButton(
-                  label: _advanceButtonLabel(),
-                  icon: Icons.arrow_forward_rounded,
-                  onPressed: _pendingGuideMessages > 0
-                      ? null
-                      : _isIntroStage
-                      ? _showNextIntro
-                      : _showNextNarration,
-                ),
               ),
-          ],
+              if (_currentPassage?.speak == true)
+                ListenableBuilder(
+                  listenable: _narration,
+                  builder: (BuildContext context, Widget? child) => Column(
+                    children: <Widget>[
+                      TextButton.icon(
+                        onPressed: !SettingsService.instance.narrationEnabled
+                            ? null
+                            : () {
+                                if (_narration.isPlaying) {
+                                  _narration.stop();
+                                } else if (_screenActive) {
+                                  _narration.play(_currentPassage!.text);
+                                }
+                              },
+                        icon: Icon(
+                          _narration.isPlaying
+                              ? Icons.stop_rounded
+                              : Icons.play_arrow_rounded,
+                        ),
+                        label: Text(
+                          _narration.isPlaying
+                              ? 'Stop narration'
+                              : 'Play narration',
+                        ),
+                      ),
+                      if (_narration.isUnavailable)
+                        const Text('Narration unavailable on this device.'),
+                    ],
+                  ),
+                ),
+              if (showAdvanceButton)
+                SafeArea(
+                  top: false,
+                  minimum: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                  child: PrimaryButton(
+                    label: _advanceButtonLabel(),
+                    icon: Icons.arrow_forward_rounded,
+                    onPressed: _pendingGuideMessages > 0
+                        ? null
+                        : _isIntroStage
+                        ? _showNextIntro
+                        : _showNextNarration,
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -521,6 +678,8 @@ class HistorySummaryScreen extends StatelessWidget {
   }
 }
 
+enum _AvatarReaction { correct, incorrect }
+
 class _ChatMessage {
   const _ChatMessage({
     required this.text,
@@ -538,9 +697,16 @@ class _ChatMessage {
 }
 
 class _MessageBubble extends StatefulWidget {
-  const _MessageBubble({super.key, required this.message});
+  const _MessageBubble({
+    super.key,
+    required this.message,
+    required this.isCurrentGuide,
+    this.reaction,
+  });
 
   final _ChatMessage message;
+  final bool isCurrentGuide;
+  final _AvatarReaction? reaction;
 
   @override
   State<_MessageBubble> createState() => _MessageBubbleState();
@@ -597,7 +763,11 @@ class _MessageBubbleState extends State<_MessageBubble> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                _StoryNarratorAvatar(isSpeaking: _isSpeaking),
+                _StoryNarratorAvatar(
+                  isSpeaking: _isSpeaking,
+                  isCurrent: widget.isCurrentGuide,
+                  reaction: widget.reaction,
+                ),
                 const SizedBox(width: 8),
                 ConstrainedBox(
                   constraints: BoxConstraints(maxWidth: maxBubbleWidth),
@@ -678,9 +848,15 @@ class _MessageBubbleState extends State<_MessageBubble> {
 }
 
 class _StoryNarratorAvatar extends StatefulWidget {
-  const _StoryNarratorAvatar({required this.isSpeaking});
+  const _StoryNarratorAvatar({
+    required this.isSpeaking,
+    required this.isCurrent,
+    this.reaction,
+  });
 
   final ValueListenable<bool> isSpeaking;
+  final bool isCurrent;
+  final _AvatarReaction? reaction;
 
   @override
   State<_StoryNarratorAvatar> createState() => _StoryNarratorAvatarState();
@@ -689,6 +865,8 @@ class _StoryNarratorAvatar extends StatefulWidget {
 class _StoryNarratorAvatarState extends State<_StoryNarratorAvatar>
     with SingleTickerProviderStateMixin {
   late final AnimationController _motionController;
+  bool _reactionInProgress = false;
+  bool _animationsDisabled = false;
 
   @override
   void initState() {
@@ -696,9 +874,19 @@ class _StoryNarratorAvatarState extends State<_StoryNarratorAvatar>
     _motionController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 340),
-    );
+    )..addStatusListener(_onMotionStatus);
     widget.isSpeaking.addListener(_updateMotion);
     _updateMotion();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final bool disabled = MediaQuery.disableAnimationsOf(context);
+    if (disabled != _animationsDisabled) {
+      _animationsDisabled = disabled;
+      _updateMotion();
+    }
   }
 
   @override
@@ -707,16 +895,41 @@ class _StoryNarratorAvatarState extends State<_StoryNarratorAvatar>
     if (oldWidget.isSpeaking != widget.isSpeaking) {
       oldWidget.isSpeaking.removeListener(_updateMotion);
       widget.isSpeaking.addListener(_updateMotion);
+    }
+    if (widget.isCurrent &&
+        widget.reaction != null &&
+        widget.reaction != oldWidget.reaction &&
+        !_animationsDisabled) {
+      _reactionInProgress = true;
+      _motionController.duration = const Duration(milliseconds: 500);
+      _motionController.forward(from: 0);
+    } else if (oldWidget.isCurrent != widget.isCurrent ||
+        oldWidget.isSpeaking != widget.isSpeaking ||
+        oldWidget.reaction != widget.reaction) {
+      if (widget.reaction == null || !widget.isCurrent) {
+        _reactionInProgress = false;
+      }
+      _updateMotion();
+    }
+  }
+
+  void _onMotionStatus(AnimationStatus status) {
+    if (_reactionInProgress && status == AnimationStatus.completed) {
+      _reactionInProgress = false;
       _updateMotion();
     }
   }
 
   void _updateMotion() {
-    if (widget.isSpeaking.value) {
-      _motionController.repeat(reverse: true);
-    } else {
+    if (!widget.isCurrent || _animationsDisabled) {
+      _reactionInProgress = false;
       _motionController.stop();
       _motionController.value = 0;
+    } else if (!_reactionInProgress) {
+      _motionController.duration = widget.isSpeaking.value
+          ? const Duration(milliseconds: 340)
+          : const Duration(milliseconds: 1200);
+      _motionController.repeat(reverse: true);
     }
   }
 
@@ -736,9 +949,20 @@ class _StoryNarratorAvatarState extends State<_StoryNarratorAvatar>
           AnimatedBuilder(
             animation: _motionController,
             builder: (BuildContext context, Widget? child) {
-              final double motion = isSpeaking
-                  ? Curves.easeInOut.transform(_motionController.value)
+              final double progress = _motionController.value;
+              final double motion = Curves.easeInOut.transform(progress);
+              final bool reacting = _reactionInProgress;
+              final bool correct = widget.reaction == _AvatarReaction.correct;
+              final double bounce = reacting && correct
+                  ? math.sin(progress * math.pi)
                   : 0;
+              final double tilt = reacting && !correct
+                  ? math.sin(progress * math.pi * 2) * 0.13
+                  : 0;
+              final double bob = reacting ? 0 : motion * (isSpeaking ? 2 : 1);
+              final double scale = reacting
+                  ? 1 + bounce * 0.16
+                  : 1 + motion * (isSpeaking ? 0.16 : 0.035);
               return SizedBox(
                 width: 58,
                 height: 58,
@@ -746,29 +970,55 @@ class _StoryNarratorAvatarState extends State<_StoryNarratorAvatar>
                   alignment: Alignment.center,
                   children: <Widget>[
                     Transform.translate(
-                      offset: Offset(0, -2 * motion),
-                      child: Transform.scale(
-                        scale: 1 + motion * 0.16,
-                        child: Container(
-                          width: 50,
-                          height: 50,
-                          decoration: BoxDecoration(
-                            color: tokens.primary.withValues(alpha: 0.12),
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            Icons.record_voice_over_rounded,
-                            color: Color.lerp(
-                              tokens.primary,
-                              tokens.gold,
-                              motion,
+                      offset: Offset(0, -bob - bounce * 5),
+                      child: Transform.rotate(
+                        angle: tilt,
+                        child: Transform.scale(
+                          scale: scale,
+                          child: Container(
+                            width: 50,
+                            height: 50,
+                            decoration: BoxDecoration(
+                              color: tokens.primary.withValues(alpha: 0.12),
+                              shape: BoxShape.circle,
                             ),
-                            size: 32,
+                            child: Icon(
+                              Icons.record_voice_over_rounded,
+                              color: Color.lerp(
+                                tokens.primary,
+                                tokens.gold,
+                                motion,
+                              ),
+                              size: 32,
+                            ),
                           ),
                         ),
                       ),
                     ),
-                    if (isSpeaking)
+                    if (widget.isCurrent && widget.reaction != null)
+                      Positioned(
+                        top: 1,
+                        right: 0,
+                        child: Semantics(
+                          label: correct ? 'Correct answer' : 'Keep trying',
+                          child: Container(
+                            width: 21,
+                            height: 21,
+                            decoration: BoxDecoration(
+                              color: correct ? tokens.success : tokens.gold,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              correct
+                                  ? Icons.sentiment_very_satisfied_rounded
+                                  : Icons.favorite_rounded,
+                              color: Colors.white,
+                              size: 15,
+                            ),
+                          ),
+                        ),
+                      )
+                    else if (widget.isCurrent && isSpeaking)
                       Positioned(
                         top: 1,
                         right: 0,

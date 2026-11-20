@@ -131,12 +131,12 @@ class SettingsScreen extends StatelessWidget {
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     child: ListRow(
-                      leadingIcon: Icons.volume_up_rounded,
-                      title: 'Sound Effects',
+                      leadingIcon: Icons.record_voice_over_rounded,
+                      title: 'Story Mode Narration',
                       trailing: AppSwitch(
-                        value: settings.soundEnabled,
-                        onChanged: settings.setSoundEnabled,
-                        semanticLabel: 'Sound effects',
+                        value: settings.narrationEnabled,
+                        onChanged: settings.setNarrationEnabled,
+                        semanticLabel: 'Story mode narration',
                       ),
                     ),
                   ),
@@ -144,18 +144,16 @@ class SettingsScreen extends StatelessWidget {
                 const SizedBox(height: 8),
                 Card(
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                    child: Row(
-                      children: <Widget>[
-                        const Icon(Icons.volume_down_rounded),
-                        Expanded(
-                          child: Slider(
-                            value: settings.soundVolume,
-                            onChanged: settings.soundEnabled ? settings.setSoundVolume : null,
-                          ),
-                        ),
-                        const Icon(Icons.volume_up_rounded),
-                      ],
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: ListRow(
+                      leadingIcon: Icons.volume_up_rounded,
+                      title: 'Sound Effects',
+                      subtitle: 'System sounds use device volume and vary by platform',
+                      trailing: AppSwitch(
+                        value: settings.soundEnabled,
+                        onChanged: settings.setSoundEnabled,
+                        semanticLabel: 'Sound effects',
+                      ),
                     ),
                   ),
                 ),
