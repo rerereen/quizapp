@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../services/sound_service.dart';
 import '../../theme/app_tokens.dart';
 
 /// Filled CTA button — forest-green fill, 14px radius, min 44x44pt tap
@@ -30,7 +31,11 @@ class PrimaryButton extends StatelessWidget {
               Text(label),
             ],
           );
-    final Widget button = ElevatedButton(onPressed: onPressed, child: child);
+    final Widget button = ElevatedButton(
+      style: const ButtonStyle(enableFeedback: false),
+      onPressed: SoundService.instance.wrapTap(onPressed),
+      child: child,
+    );
     return expand ? SizedBox(width: double.infinity, child: button) : button;
   }
 }
@@ -63,7 +68,11 @@ class OutlineButton extends StatelessWidget {
               Text(label),
             ],
           );
-    final Widget button = OutlinedButton(onPressed: onPressed, child: child);
+    final Widget button = OutlinedButton(
+      style: const ButtonStyle(enableFeedback: false),
+      onPressed: SoundService.instance.wrapTap(onPressed),
+      child: child,
+    );
     return expand ? SizedBox(width: double.infinity, child: button) : button;
   }
 }

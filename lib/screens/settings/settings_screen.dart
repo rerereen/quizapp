@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../services/history_progress_service.dart';
 import '../../services/settings_service.dart';
+import '../../services/sound_service.dart';
 import '../../widgets/common/common.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -19,12 +20,16 @@ class SettingsScreen extends StatelessWidget {
         content: Text(message),
         actions: <Widget>[
           CupertinoDialogAction(
-            onPressed: () => Navigator.of(context).pop(false),
+            onPressed: SoundService.instance.wrapTap(
+              () => Navigator.of(context).pop(false),
+            ),
             child: const Text('Cancel'),
           ),
           CupertinoDialogAction(
             isDestructiveAction: true,
-            onPressed: () => Navigator.of(context).pop(true),
+            onPressed: SoundService.instance.wrapTap(
+              () => Navigator.of(context).pop(true),
+            ),
             child: const Text('Confirm'),
           ),
         ],

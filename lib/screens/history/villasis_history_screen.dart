@@ -541,15 +541,18 @@ class _VillasisHistoryScreenState extends State<VillasisHistoryScreen>
                   builder: (BuildContext context, Widget? child) => Column(
                     children: <Widget>[
                       TextButton.icon(
-                        onPressed: !SettingsService.instance.narrationEnabled
-                            ? null
-                            : () {
-                                if (_narration.isPlaying) {
-                                  _narration.stop();
-                                } else if (_screenActive) {
-                                  _narration.play(_currentPassage!.text);
-                                }
-                              },
+                        style: const ButtonStyle(enableFeedback: false),
+                        onPressed: SoundService.instance.wrapTap(
+                          !SettingsService.instance.narrationEnabled
+                              ? null
+                              : () {
+                                  if (_narration.isPlaying) {
+                                    _narration.stop();
+                                  } else if (_screenActive) {
+                                    _narration.play(_currentPassage!.text);
+                                  }
+                                },
+                        ),
                         icon: Icon(
                           _narration.isPlaying
                               ? Icons.stop_rounded

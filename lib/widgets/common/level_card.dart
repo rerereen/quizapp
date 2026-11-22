@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
+import '../../services/sound_service.dart';
 import '../../theme/app_tokens.dart';
 
 /// Level-select tile: icon, title, question count, and star rating.
@@ -36,7 +37,8 @@ class LevelCard extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(AppRadius.card),
-          onTap: locked ? null : onTap,
+          enableFeedback: false,
+          onTap: locked ? null : SoundService.instance.wrapTap(onTap),
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
             child: Container(
@@ -102,4 +104,3 @@ class LevelCard extends StatelessWidget {
     );
   }
 }
-

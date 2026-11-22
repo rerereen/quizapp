@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../services/sound_service.dart';
 import '../../theme/app_tokens.dart';
 import '../../widgets/common/common.dart';
 import '../settings/settings_screen.dart';
@@ -23,15 +24,21 @@ class HomeScreen extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: <Widget>[
                   IconButton(
+                    enableFeedback: false,
                     tooltip: 'Stats',
                     constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-                    onPressed: () => Navigator.of(context).pushNamed(StatsScreen.routeName),
+                    onPressed: SoundService.instance.wrapTap(
+                      () => Navigator.of(context).pushNamed(StatsScreen.routeName),
+                    ),
                     icon: const Icon(Icons.bar_chart_rounded),
                   ),
                   IconButton(
+                    enableFeedback: false,
                     tooltip: 'Settings',
                     constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-                    onPressed: () => Navigator.of(context).pushNamed(SettingsScreen.routeName),
+                    onPressed: SoundService.instance.wrapTap(
+                      () => Navigator.of(context).pushNamed(SettingsScreen.routeName),
+                    ),
                     icon: const Icon(Icons.settings_rounded),
                   ),
                 ],

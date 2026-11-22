@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
@@ -17,6 +19,14 @@ class SoundService {
   SoundService._();
 
   static final SoundService instance = SoundService._();
+
+  void runTap(VoidCallback action) {
+    action();
+    unawaited(play(SoundEffect.buttonTap));
+  }
+
+  VoidCallback? wrapTap(VoidCallback? action) =>
+      action == null ? null : () => runTap(action);
 
   Future<void> play(SoundEffect effect) async {
     if (!SettingsService.instance.soundEnabled) return;

@@ -1,11 +1,37 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quizapp/screens/history/villasis_history_screen.dart';
+import 'package:quizapp/screens/home/home_screen.dart';
+import 'package:quizapp/screens/settings/settings_screen.dart';
 import 'package:quizapp/services/settings_service.dart';
 import 'package:quizapp/services/sound_service.dart';
+import 'package:quizapp/services/story_narration_service.dart';
+import 'package:quizapp/widgets/common/common.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+class FakeNarration extends StoryNarrationController {
+  bool playing = false;
+
+  @override
+  bool get isPlaying => playing;
+  @override
+  bool get isUnavailable => false;
+
+  @override
+  void play(String text) {
+    playing = true;
+    notifyListeners();
+  }
+
+  @override
+  void stop() {
+    playing = false;
+    notifyListeners();
+  }
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -117,4 +143,177 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     debugDefaultTargetPlatformOverride = null;
   });
+
+  testWidgets('narration controls use the sound-effects switch', (
+    WidgetTester tester,
+  ) async {
+    rootBundle.clear();
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    final FakeNarration narration = FakeNarration();
+    await tester.pumpWidget(
+      MaterialApp(home: VillasisHistoryScreen(narrationController: narration)),
+    );
+    for (
+      int i = 0;
+      i < 100 && find.text('Stop narration').evaluate().isEmpty;
+      i++
+    ) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.text('Stop narration'), findsOneWidget);
+    await tester.tap(find.text('Stop narration'));
+    await tester.pump();
+    expect(narration.isPlaying, isFalse);
+    expect(
+      calls
+          .where((MethodCall call) => call.method == 'SystemSound.play')
+          .length,
+      1,
+    );
+    await SettingsService.instance.setSoundEnabled(false);
+    await tester.tap(find.text('Play narration'));
+    await tester.pump();
+    expect(narration.isPlaying, isTrue);
+    expect(
+      calls
+          .where((MethodCall call) => call.method == 'SystemSound.play')
+          .length,
+      1,
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('navigation and settings use the sound switch', (
+    WidgetTester tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: const HomeScreen(),
+        routes: <String, WidgetBuilder>{
+          SettingsScreen.routeName: (_) => const SettingsScreen(),
+        },
+      ),
+    );
+    int soundCount() => calls
+        .where((MethodCall call) => call.method == 'SystemSound.play')
+        .length;
+
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(soundCount(), 1);
+    await tester.tap(find.text('Large'));
+    await tester.pump();
+    expect(soundCount(), 2);
+
+    await tester.scrollUntilVisible(
+      find.text('Sound Effects'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+
+    final Finder soundRow = find.ancestor(
+      of: find.text('Sound Effects'),
+      matching: find.byType(ListRow),
+    );
+    final Finder soundSwitch = find.descendant(
+      of: soundRow,
+      matching: find.byType(CupertinoSwitch),
+    );
+    await tester.ensureVisible(soundSwitch);
+    await tester.pump();
+    await tester.tap(soundSwitch);
+    await tester.pump();
+    expect(SettingsService.instance.soundEnabled, isFalse);
+    expect(soundCount(), 2);
+
+    final Finder narrationSwitch = find.descendant(
+      of: find.ancestor(
+        of: find.text('Story Mode Narration'),
+        matching: find.byType(ListRow),
+      ),
+      matching: find.byType(CupertinoSwitch),
+    );
+    await tester.tap(narrationSwitch);
+    await tester.pump();
+    expect(soundCount(), 2);
+
+    await tester.tap(soundSwitch);
+    await tester.pump();
+    expect(SettingsService.instance.soundEnabled, isTrue);
+    expect(soundCount(), 3);
+
+    await tester.scrollUntilVisible(
+      find.text('Reset History Progress'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pump();
+    await tester.tap(find.text('Reset History Progress'));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(soundCount(), 4);
+    await tester.tap(find.text('Cancel'));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(soundCount(), 5);
+    await tester.tap(find.byIcon(CupertinoIcons.chevron_back));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(soundCount(), 6);
+    await tester.pumpWidget(const SizedBox.shrink());
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets(
+    'enabled shared controls sound once; disabled controls are silent',
+    (WidgetTester tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      int actions = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Column(
+              children: <Widget>[
+                PrimaryButton(label: 'Enabled', onPressed: () => actions++),
+                const OutlineButton(label: 'Disabled', onPressed: null),
+                LevelCard(
+                  icon: Icons.star,
+                  title: 'Unlocked',
+                  questionCount: 1,
+                  stars: 0,
+                  onTap: () => actions++,
+                ),
+                LevelCard(
+                  icon: Icons.star,
+                  title: 'Locked',
+                  questionCount: 1,
+                  stars: 0,
+                  locked: true,
+                  onTap: () => actions++,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      int soundCount() => calls
+          .where((MethodCall call) => call.method == 'SystemSound.play')
+          .length;
+      await tester.tap(find.text('Enabled'));
+      await tester.pump();
+      expect(actions, 1);
+      expect(soundCount(), 1);
+      await tester.tap(find.text('Disabled'), warnIfMissed: false);
+      await tester.tap(find.text('Locked'), warnIfMissed: false);
+      await tester.pump();
+      expect(actions, 1);
+      expect(soundCount(), 1);
+      await tester.tap(find.text('Unlocked'));
+      await tester.pump();
+      expect(actions, 2);
+      expect(soundCount(), 2);
+      await tester.pumpWidget(const SizedBox.shrink());
+      debugDefaultTargetPlatformOverride = null;
+    },
+  );
 }

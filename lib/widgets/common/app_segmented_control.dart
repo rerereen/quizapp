@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 
+import '../../services/sound_service.dart';
 import '../../theme/app_tokens.dart';
 
 /// iOS-style segmented control (e.g. Settings > Text Size), themed with the
@@ -25,7 +26,9 @@ class AppSegmentedControl<T extends Object> extends StatelessWidget {
       thumbColor: tokens.paper,
       children: children,
       onValueChanged: (T? value) {
-        if (value != null) onValueChanged(value);
+        if (value != null) {
+          SoundService.instance.runTap(() => onValueChanged(value));
+        }
       },
     );
   }

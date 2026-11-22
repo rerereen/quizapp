@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
+import '../../services/sound_service.dart';
 import '../../theme/app_tokens.dart';
 
 /// A single settings row: leading icon, title (+ optional subtitle), and a
@@ -28,7 +29,8 @@ class ListRow extends StatelessWidget {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: onTap,
+        enableFeedback: false,
+        onTap: SoundService.instance.wrapTap(onTap),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 44),
           child: Padding(
@@ -82,7 +84,8 @@ class AppSwitch extends StatelessWidget {
       child: CupertinoSwitch(
         value: value,
         activeTrackColor: tokens.success,
-        onChanged: onChanged,
+        onChanged: (bool value) =>
+            SoundService.instance.runTap(() => onChanged(value)),
       ),
     );
   }

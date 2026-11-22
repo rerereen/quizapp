@@ -23,8 +23,9 @@ substitution.
 
 The sound-effects setting enables a generic system click on Android and iOS,
 or a system alert on Windows, macOS and Linux, for the existing correct-answer,
-incorrect-answer, timeout and chapter-completion hooks. The same sound is used
-for each event. Sounds depend on the device and system settings, and Flutter
+incorrect-answer, timeout and chapter-completion hooks, and for app controls.
+Quiz choices use the answer-feedback sound rather than an extra tap sound.
+The same sound is used for each event. Sounds depend on the device and system settings, and Flutter
 does not play system sounds on the web. System sounds use device volume, so
 the app's saved sound-volume preference is not applied. The sound-effects
 switch controls quiz effects; other platform UI sounds may still be audible.
@@ -32,8 +33,7 @@ switch controls quiz effects; other platform UI sounds may still be audible.
 There are no bundled sound effects yet. For distinct, consistent audio, add
 appropriately licensed assets for correct answers, incorrect answers/timeouts,
 chapter completion, button taps and game over, plus an audio player capable of
-per-effect volume control. Button-tap and game-over events also need call sites;
-they are defined but not currently triggered.
+per-effect volume control. A separate game-over event still needs a call site.
 
 ## Getting Started
 

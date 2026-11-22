@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
+import '../../services/sound_service.dart';
 import '../../theme/app_tokens.dart';
 
 /// Shared header: iOS-style leading chevron (+ optional previous-screen
@@ -84,7 +85,7 @@ class _BackButton extends StatelessWidget {
       child: CupertinoButton(
         padding: const EdgeInsets.symmetric(horizontal: 8),
         minimumSize: const Size(44, 44),
-        onPressed: onTap,
+        onPressed: SoundService.instance.wrapTap(onTap),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
