@@ -24,11 +24,13 @@ class VillasisHistoryScreen extends StatefulWidget {
     super.key,
     this.assetPath = 'assets/data/villasis_history.json',
     this.narrationController,
+    this.chapterIndex,
   });
 
   static const String routeName = '/villasis-history';
   final String assetPath;
   final StoryNarrationController? narrationController;
+  final int? chapterIndex;
 
   @override
   State<VillasisHistoryScreen> createState() => _VillasisHistoryScreenState();
@@ -121,6 +123,18 @@ class _VillasisHistoryScreenState extends State<VillasisHistoryScreen>
           data.chapters.any(
             (HistoryChapter chapter) => chapter.questions.isEmpty,
           )) {
+        return;
+      }
+      if (widget.chapterIndex != null) {
+        final int index = widget.chapterIndex!;
+        final int completed = await HistoryProgress.completedChapters(data.id);
+        if (!mounted) return;
+        if (index < 0 || index >= data.chapters.length || index > completed) {
+          setState(() => _data = null);
+          return;
+        }
+        _chapterIndex = index;
+        await _playChapter();
         return;
       }
       final HistoryProgress? saved = await HistoryProgress.load(data.id);
@@ -242,7 +256,10 @@ class _VillasisHistoryScreenState extends State<VillasisHistoryScreen>
     final HistoryQuestion question =
         _data!.chapters[_chapterIndex].questions[_questionIndex];
     await _addSpokenGuideMessage(question.prompt);
-    if (mounted) setState(() => _showChoices = true);
+    if (mounted) {
+      setState(() => _showChoices = true);
+      _scrollToLatest();
+    }
   }
 
   Future<void> _addStoryPassage(StoryPassage passage) =>
@@ -314,11 +331,14 @@ class _VillasisHistoryScreenState extends State<VillasisHistoryScreen>
       _narration.play(passage.text);
     }
     _scrollToLatest();
-    if (typingCompleter != null) await typingCompleter.future;
+    if (typingCompleter != null) {
+      await typingCompleter.future;
+      if (mounted) _scrollToLatest();
+    }
   }
 
   Future<void> _saveProgress() async {
-    if (_data == null) return;
+    if (_data == null || widget.chapterIndex != null) return;
     await HistoryProgress.save(
       _data!.id,
       HistoryProgress(
@@ -372,9 +392,13 @@ class _VillasisHistoryScreenState extends State<VillasisHistoryScreen>
       return;
     }
     setState(() {});
+    await HistoryProgress.completeChapter(_data!.id, _chapterIndex);
+    if (!mounted) return;
     await _celebrateChapterComplete();
     if (!mounted) return;
-    if (_chapterIndex + 1 < _data!.chapters.length) {
+    if (widget.chapterIndex != null) {
+      Navigator.of(context).pop();
+    } else if (_chapterIndex + 1 < _data!.chapters.length) {
       setState(() {
         _chapterIndex++;
         _questionIndex = 0;
@@ -382,7 +406,7 @@ class _VillasisHistoryScreenState extends State<VillasisHistoryScreen>
       });
       await _playChapter();
     } else {
-      await HistoryProgress.clear(_data!.id);
+      await HistoryProgress.clearResume(_data!.id);
       await StatsService.instance.recordHistoryQuizComplete();
       _showSummary();
     }
@@ -424,9 +448,12 @@ class _VillasisHistoryScreenState extends State<VillasisHistoryScreen>
 
   void _scrollToLatest() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scrollController.hasClients) {
-        _scrollController.animateTo(
-          _scrollController.position.maxScrollExtent,
+      if (!mounted || _messages.isEmpty) return;
+      final BuildContext? messageContext = _messages.last.key.currentContext;
+      if (messageContext != null) {
+        Scrollable.ensureVisible(
+          messageContext,
+          alignment: 0,
           duration: const Duration(milliseconds: 250),
           curve: Curves.easeOut,
         );
@@ -484,20 +511,26 @@ class _VillasisHistoryScreenState extends State<VillasisHistoryScreen>
           child: Column(
             children: <Widget>[
               Expanded(
-                child: ListView.builder(
+                child: SingleChildScrollView(
                   controller: _scrollController,
                   padding: const EdgeInsets.all(16),
-                  itemCount: _messages.length,
-                  itemBuilder: (_, int index) => _MessageBubble(
-                    key: ObjectKey(_messages[index]),
-                    message: _messages[index],
-                    isCurrentGuide: index == currentGuideIndex,
-                    reaction:
-                        index == currentGuideIndex && _revealedChoice != null
-                        ? (_revealCorrect
-                              ? _AvatarReaction.correct
-                              : _AvatarReaction.incorrect)
-                        : null,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      for (int index = 0; index < _messages.length; index++)
+                        _MessageBubble(
+                          key: _messages[index].key,
+                          message: _messages[index],
+                          isCurrentGuide: index == currentGuideIndex,
+                          reaction:
+                              index == currentGuideIndex &&
+                                  _revealedChoice != null
+                              ? (_revealCorrect
+                                    ? _AvatarReaction.correct
+                                    : _AvatarReaction.incorrect)
+                              : null,
+                        ),
+                    ],
                   ),
                 ),
               ),
@@ -684,7 +717,7 @@ class HistorySummaryScreen extends StatelessWidget {
 enum _AvatarReaction { correct, incorrect }
 
 class _ChatMessage {
-  const _ChatMessage({
+  _ChatMessage({
     required this.text,
     this.guideName = '',
     this.isPlayer = false,
@@ -697,6 +730,7 @@ class _ChatMessage {
   final bool isPlayer;
   final bool isLabel;
   final Completer<void>? typingCompleter;
+  final GlobalKey key = GlobalKey();
 }
 
 class _MessageBubble extends StatefulWidget {

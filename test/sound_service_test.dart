@@ -86,6 +86,28 @@ void main() {
     expect(SettingsService.instance.narrationEnabled, isTrue);
   });
 
+  testWidgets('narration volume slider saves and restores its value', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MaterialApp(home: SettingsScreen()));
+    await tester.scrollUntilVisible(
+      find.text('Narration Volume'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.text('50%'), findsOneWidget);
+    final Rect slider = tester.getRect(find.byType(Slider));
+    await tester.tapAt(Offset(slider.right - 2, slider.center.dy));
+    await tester.pump();
+    expect(find.text('100%'), findsOneWidget);
+    expect(SettingsService.instance.soundVolume, 0.8);
+    await SettingsService.instance.load();
+    expect(SettingsService.instance.narrationVolume, 1.0);
+    SettingsService.instance.resetToDefaults();
+    expect(SettingsService.instance.narrationVolume, 0.5);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   test('platform sound failures do not interrupt the game', () async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(SystemChannels.platform, (

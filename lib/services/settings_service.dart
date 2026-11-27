@@ -31,18 +31,21 @@ class SettingsService extends ChangeNotifier {
   static const String _kSoundEnabled = 'settings_soundEnabled';
   static const String _kSoundVolume = 'settings_soundVolume';
   static const String _kNarrationEnabled = 'settings_narrationEnabled';
+  static const String _kNarrationVolume = 'settings_narrationVolume';
 
   bool _darkMode = false;
   AppTextSize _textSize = AppTextSize.medium;
   bool _soundEnabled = true;
   double _soundVolume = 0.8;
   bool _narrationEnabled = true;
+  double _narrationVolume = 0.5;
 
   bool get darkMode => _darkMode;
   AppTextSize get textSize => _textSize;
   bool get soundEnabled => _soundEnabled;
   double get soundVolume => _soundVolume;
   bool get narrationEnabled => _narrationEnabled;
+  double get narrationVolume => _narrationVolume;
 
   Future<void> load() async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
@@ -52,6 +55,7 @@ class SettingsService extends ChangeNotifier {
     _soundEnabled = prefs.getBool(_kSoundEnabled) ?? true;
     _soundVolume = prefs.getDouble(_kSoundVolume) ?? 0.8;
     _narrationEnabled = prefs.getBool(_kNarrationEnabled) ?? true;
+    _narrationVolume = (prefs.getDouble(_kNarrationVolume) ?? 0.5).clamp(0.0, 1.0);
     notifyListeners();
   }
 
@@ -90,6 +94,13 @@ class SettingsService extends ChangeNotifier {
     await prefs.setBool(_kNarrationEnabled, value);
   }
 
+  Future<void> setNarrationVolume(double value) async {
+    _narrationVolume = value.clamp(0.0, 1.0);
+    notifyListeners();
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    await prefs.setDouble(_kNarrationVolume, _narrationVolume);
+  }
+
   /// Realigns in-memory state with defaults after a full "Clear App Data" wipe.
   void resetToDefaults() {
     _darkMode = false;
@@ -97,6 +108,7 @@ class SettingsService extends ChangeNotifier {
     _soundEnabled = true;
     _soundVolume = 0.8;
     _narrationEnabled = true;
+    _narrationVolume = 0.5;
     notifyListeners();
   }
 }

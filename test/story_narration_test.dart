@@ -259,6 +259,105 @@ void main() {
         .setMockMethodCallHandler(channel, null);
   });
 
+  testWidgets('pronunciation substitutions are applied only to speech', (
+    WidgetTester tester,
+  ) async {
+    const MethodChannel channel = MethodChannel('flutter_tts');
+    final List<String> spoken = <String>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (MethodCall call) async {
+          if (call.method == 'speak') spoken.add(call.arguments as String);
+          return 1;
+        });
+
+    final StoryNarrationService service = StoryNarrationService();
+    service.play(
+      'VILLASIS, Pangasinan; Pandoyocan and oyocan. '
+      'Juan dela Cruz visited Sta. Maria and Sto. Tomas. '
+      'Villasisville and StaX Maria stay unchanged.',
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(spoken, <String>[
+      'vil-YAH-sis, pahng-ah-see-nan; pahn-doh-yoh-can and oh-yo-can. '
+          'hwan deh-lah kroos visited Santa Maria and Santo Tomas. '
+          'Villasisville and StaX Maria stay unchanged.',
+    ]);
+
+    service.dispose();
+    await tester.pump();
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, null);
+  });
+
+  testWidgets('applies saved narration volume before each utterance', (
+    WidgetTester tester,
+  ) async {
+    const MethodChannel channel = MethodChannel('flutter_tts');
+    final List<MethodCall> calls = <MethodCall>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (MethodCall call) async {
+          calls.add(call);
+          return 1;
+        });
+    final StoryNarrationService service = StoryNarrationService();
+
+    service.play('First');
+    await tester.pump();
+    await tester.pump();
+    expect(
+      calls
+          .where((MethodCall call) => call.method == 'setVolume')
+          .single
+          .arguments,
+      0.5,
+    );
+    expect(calls.map((MethodCall call) => call.method).toList(), <String>[
+      'stop',
+      'setVolume',
+      'speak',
+    ]);
+
+    await SettingsService.instance.setNarrationVolume(0.8);
+    service.play('Second');
+    await tester.pump();
+    await tester.pump();
+    expect(
+      calls
+          .where((MethodCall call) => call.method == 'setVolume')
+          .last
+          .arguments,
+      0.8,
+    );
+    service.dispose();
+    await tester.pump();
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, null);
+  });
+
+  testWidgets('reports a failure to set narration volume', (
+    WidgetTester tester,
+  ) async {
+    const MethodChannel channel = MethodChannel('flutter_tts');
+    final List<String> calls = <String>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (MethodCall call) async {
+          calls.add(call.method);
+          return call.method == 'setVolume' ? 0 : 1;
+        });
+    final StoryNarrationService service = StoryNarrationService();
+    service.play('Story');
+    await tester.pump();
+    await tester.pump();
+    expect(service.isUnavailable, isTrue);
+    expect(service.isPlaying, isFalse);
+    expect(calls, isNot(contains('speak')));
+    service.dispose();
+    await tester.pump();
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, null);
+  });
+
   testWidgets('unmarked story passages stay silent', (
     WidgetTester tester,
   ) async {

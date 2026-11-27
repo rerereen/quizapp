@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 
+import 'settings_service.dart';
+
 abstract class StoryNarrationController extends ChangeNotifier {
   bool get isPlaying;
   bool get isUnavailable;
@@ -20,6 +22,36 @@ class StoryNarrationService extends StoryNarrationController {
       _finished();
     });
   }
+
+  static const Map<String, String> _pronunciations = <String, String>{
+    'villasis': 'vil-YAH-sis',
+    'pangasinan': 'pahng-ah-see-nan',
+    'pandoyocan': 'pahn-doh-yoh-can',
+    'malasiqui': 'mah-lah-see-kee',
+    'asingan': 'ah-sing-an',
+    'urdaneta': 'oor-dah-ne-ta',
+    'alcala': 'ahl-ka-la',
+    'lingayen': 'ling-ga-yen',
+    'agno': 'ahg-no',
+    'macayo': 'mah-kah-yoh',
+    'panaglagbang': 'pah-nahg-lahg-bahng',
+    'sinapog': 'see-nah-pog',
+    'palaris': 'pah-lah-res',
+    'oyocan': 'oh-yo-can',
+    'allid': 'ah-lid',
+    'mocmoc': 'mok-mok',
+    'macaraeg': 'mah-kah-rah-egg',
+    'urbiztondo': 'oor-bis-ton-doh',
+    'juan dela cruz': 'hwan deh-lah kroos',
+    'sta. maria': 'Santa Maria',
+    'sto. tomas': 'Santo Tomas',
+    'barangay': 'bah-rang-gai',
+    'poblacion': 'pob-blah-shon',
+  };
+  static final RegExp _pronunciationPattern = RegExp(
+    '\\b(?:${(_pronunciations.keys.toList()..sort((String a, String b) => b.length.compareTo(a.length))).map(RegExp.escape).join('|')})\\b',
+    caseSensitive: false,
+  );
 
   final FlutterTts _tts = FlutterTts();
   Future<void> _queue = Future<void>.value();
@@ -49,7 +81,21 @@ class StoryNarrationService extends StoryNarrationController {
         );
       }
       if (generation != _generation) return;
-      final dynamic result = await _tts.speak(text);
+      final dynamic volumeResult = await _tts.setVolume(
+        SettingsService.instance.narrationVolume,
+      );
+      if (volumeResult != 1) {
+        throw PlatformException(
+          code: 'tts_unavailable',
+          message: 'Narration volume could not be set.',
+        );
+      }
+      if (generation != _generation) return;
+      final String speech = text.replaceAllMapped(
+        _pronunciationPattern,
+        (Match match) => _pronunciations[match.group(0)!.toLowerCase()]!,
+      );
+      final dynamic result = await _tts.speak(speech);
       if (generation == _generation &&
           result != 1 &&
           !(kIsWeb && result == null)) {

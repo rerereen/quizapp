@@ -42,7 +42,7 @@ class SettingsScreen extends StatelessWidget {
     final bool confirmed = await _confirm(
       context,
       'Reset History Progress?',
-      'This clears your saved chapter and restarts the history quiz from the introduction.',
+      'This clears your saved chapter and unlocked chapters, and restarts the history quiz from the introduction.',
     );
     if (!confirmed) return;
     await HistoryProgress.clear(kVillasisHistoryStoryId);
@@ -143,6 +143,35 @@ class SettingsScreen extends StatelessWidget {
                         onChanged: settings.setNarrationEnabled,
                         semanticLabel: 'Story mode narration',
                       ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Row(
+                          children: <Widget>[
+                            const Icon(Icons.volume_up_rounded),
+                            const SizedBox(width: 12),
+                            const Text('Narration Volume'),
+                            const Spacer(),
+                            Text('${(settings.narrationVolume * 100).round()}%'),
+                          ],
+                        ),
+                        Semantics(
+                          label: 'Narration volume',
+                          child: Slider(
+                            value: settings.narrationVolume,
+                            onChanged: settings.setNarrationVolume,
+                            semanticFormatterCallback: (double value) =>
+                                '${(value * 100).round()} percent',
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),

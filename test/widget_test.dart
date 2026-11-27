@@ -10,6 +10,10 @@ void main() {
   testWidgets('App shows the Villasis history entry point', (
     WidgetTester tester,
   ) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    await tester.runAsync(
+      () => rootBundle.loadString('assets/data/villasis_history.json'),
+    );
     await tester.pumpWidget(const MyApp());
 
     expect(find.text('HISTORY OF VILLASIS'), findsOneWidget);
@@ -19,6 +23,7 @@ void main() {
   testWidgets('Story narrator icon pulses while guide text is typing', (
     WidgetTester tester,
   ) async {
+    rootBundle.clear();
     SharedPreferences.setMockInitialValues(<String, Object>{});
     await tester.pumpWidget(const MaterialApp(home: VillasisHistoryScreen()));
 

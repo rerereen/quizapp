@@ -2,9 +2,18 @@
 
 A new Flutter project.
 
+## Story chapters
+
+The chapter buttons below Start History open a chapter separately without
+changing the saved story position. Chapter 1 is available initially; completing
+each chapter unlocks the next one. Unlocks persist after finishing the story
+and are cleared by Reset History Progress in Settings.
+
 ## Story narration
 
-Story narration is controlled separately from sound effects in Settings. Mark
+Story narration is controlled separately from sound effects in Settings. Its
+volume slider defaults to 50% and applies to subsequent narration in addition
+to the device's volume. Mark
 an introduction or chapter passage as `{"text": "...", "speak": true}` in
 `assets/data/villasis_history.json` to read it aloud; plain strings or passages
 without `speak: true` remain silent. Story-mode quiz questions and feedback
