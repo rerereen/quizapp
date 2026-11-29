@@ -12,7 +12,11 @@ class SettingsScreen extends StatelessWidget {
 
   static const String routeName = '/settings';
 
-  Future<bool> _confirm(BuildContext context, String title, String message) async {
+  Future<bool> _confirm(
+    BuildContext context,
+    String title,
+    String message,
+  ) async {
     final bool? result = await showCupertinoDialog<bool>(
       context: context,
       builder: (BuildContext context) => CupertinoAlertDialog(
@@ -47,9 +51,9 @@ class SettingsScreen extends StatelessWidget {
     if (!confirmed) return;
     await HistoryProgress.clear(kVillasisHistoryStoryId);
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('History progress reset.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('History progress reset.')));
     }
   }
 
@@ -64,9 +68,9 @@ class SettingsScreen extends StatelessWidget {
     await prefs.clear();
     SettingsService.instance.resetToDefaults();
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('All app data cleared.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('All app data cleared.')));
     }
   }
 
@@ -159,7 +163,9 @@ class SettingsScreen extends StatelessWidget {
                             const SizedBox(width: 12),
                             const Text('Narration Volume'),
                             const Spacer(),
-                            Text('${(settings.narrationVolume * 100).round()}%'),
+                            Text(
+                              '${(settings.narrationVolume * 100).round()}%',
+                            ),
                           ],
                         ),
                         Semantics(
@@ -182,11 +188,29 @@ class SettingsScreen extends StatelessWidget {
                     child: ListRow(
                       leadingIcon: Icons.volume_up_rounded,
                       title: 'Sound Effects',
-                      subtitle: 'System sounds use device volume and vary by platform',
+                      subtitle:
+                          'System sounds use device volume and vary by platform',
                       trailing: AppSwitch(
                         value: settings.soundEnabled,
                         onChanged: settings.setSoundEnabled,
                         semanticLabel: 'Sound effects',
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                const _SectionHeader('Gameplay'),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: ListRow(
+                      leadingIcon: Icons.favorite_rounded,
+                      title: 'Lives System (Temporary)',
+                      subtitle: 'Three mistakes restart the current level',
+                      trailing: AppSwitch(
+                        value: settings.livesEnabled,
+                        onChanged: settings.setLivesEnabled,
+                        semanticLabel: 'Lives system',
                       ),
                     ),
                   ),
@@ -199,7 +223,8 @@ class SettingsScreen extends StatelessWidget {
                     child: ListRow(
                       leadingIcon: Icons.restart_alt_rounded,
                       title: 'Reset History Progress',
-                      subtitle: 'Restart the Villasis history quiz from the beginning',
+                      subtitle:
+                          'Restart the Villasis history quiz from the beginning',
                       onTap: () => _resetHistoryProgress(context),
                     ),
                   ),
@@ -235,9 +260,10 @@ class _SectionHeader extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 8, left: 4),
       child: Text(
         title,
-        style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+        style: Theme.of(
+          context,
+        ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
       ),
     );
   }
 }
-

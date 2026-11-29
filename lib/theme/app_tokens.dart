@@ -34,25 +34,25 @@ class AppThemeTokens extends ThemeExtension<AppThemeTokens> {
   final Color border;
 
   static const AppThemeTokens light = AppThemeTokens(
-    primary: Color(0xFF25401D),
-    gold: Color(0xFFB9822C),
-    success: Color(0xFF3E7A3D),
-    danger: Color(0xFFAB4635),
-    paper: Color(0xFFFBF7EC),
-    appBackground: Color(0xFFF3EEDE),
-    ink: Color(0xFF2A2418),
-    border: Color(0xFFDED5BC),
+    primary: Color(0xFF5C3824),
+    gold: Color(0xFFC29A59),
+    success: Color(0xFF47794E),
+    danger: Color(0xFFB55245),
+    paper: Color(0xFFFFF8E9),
+    appBackground: Color(0xFFF2E8D6),
+    ink: Color(0xFF302317),
+    border: Color(0xFFE0CFB1),
   );
 
   static const AppThemeTokens dark = AppThemeTokens(
-    primary: Color(0xFF7FAE6E),
-    gold: Color(0xFFD6A253),
-    success: Color(0xFF63A862),
+    primary: Color(0xFFD3A46B),
+    gold: Color(0xFFE0BC78),
+    success: Color(0xFF78A87B),
     danger: Color(0xFFE0806B),
-    paper: Color(0xFF20261C),
-    appBackground: Color(0xFF15190F),
-    ink: Color(0xFFECE7D8),
-    border: Color(0xFF3A4033),
+    paper: Color(0xFF2B231A),
+    appBackground: Color(0xFF1D1813),
+    ink: Color(0xFFF2E6D0),
+    border: Color(0xFF4A3C2B),
   );
 
   @override

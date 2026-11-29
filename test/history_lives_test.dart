@@ -1,0 +1,174 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:quizapp/screens/history/story_chat_widgets.dart';
+import 'package:quizapp/screens/history/villasis_history_screen.dart';
+import 'package:quizapp/services/history_progress_service.dart';
+import 'package:quizapp/services/settings_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'story_test_assets.dart';
+
+const String _storyId = 'lives_test';
+const String _storyPath = 'test-lives.json';
+
+final Map<String, Object> _storyData = <String, Object>{
+  'id': _storyId,
+  'title': 'Lives test',
+  'guideName': 'Female Librarian',
+  'introduction': <Object>[],
+  'chapters': <Object>[
+    <String, Object>{
+      'id': 'first',
+      'title': 'First Level',
+      'narration': <Object>[],
+      'questions': <Object>[
+        <String, Object>{
+          'id': 'first',
+          'prompt': 'First level question',
+          'choices': <Object>[
+            <String, Object>{'id': 'right', 'text': 'First answer'},
+          ],
+          'correctChoiceId': 'right',
+          'feedbackCorrect': 'Correct.',
+        },
+      ],
+    },
+    <String, Object>{
+      'id': 'second',
+      'title': 'Second Level',
+      'narration': <Object>['Second level narration.'],
+      'questions': <Object>[
+        for (int index = 1; index <= 3; index++)
+          <String, Object>{
+            'id': 'second-$index',
+            'prompt': 'Level two question $index',
+            'choices': <Object>[
+              <String, Object>{'id': 'wrong', 'text': 'Wrong answer $index'},
+              <String, Object>{'id': 'right', 'text': 'Right answer $index'},
+            ],
+            'correctChoiceId': 'right',
+            'feedbackCorrect': 'Correct answer $index.',
+            'feedbackIncorrect': 'Incorrect answer $index.',
+          },
+      ],
+    },
+  ],
+};
+
+Future<void> _pumpLivesScreen(
+  WidgetTester tester, {
+  required bool livesEnabled,
+}) async {
+  SharedPreferences.setMockInitialValues(<String, Object>{
+    'settings_narrationEnabled': false,
+    'settings_livesEnabled': livesEnabled,
+    'history_progress_${_storyId}_chapter': 1,
+    'history_progress_${_storyId}_question': 0,
+    'history_progress_${_storyId}_narration': 0,
+    'history_progress_${_storyId}_isNarration': true,
+    'history_progress_${_storyId}_scores': <String>['0', '0'],
+    'history_progress_${_storyId}_completed': 1,
+  });
+  await SettingsService.instance.load();
+  installStoryAssetMocks(
+    jsonPath: _storyPath,
+    jsonBytes: Uint8List.fromList(utf8.encode(jsonEncode(_storyData))),
+  );
+  await tester.pumpWidget(
+    const MaterialApp(home: VillasisHistoryScreen(assetPath: _storyPath)),
+  );
+}
+
+Future<void> _waitForText(WidgetTester tester, String text) async {
+  final Finder textFinder = find.text(text, findRichText: true);
+  for (int index = 0; index < 300 && textFinder.evaluate().isEmpty; index++) {
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+  expect(textFinder, findsOneWidget);
+}
+
+Future<void> _tapEnabledButton(WidgetTester tester, String label) async {
+  final Finder button = find.widgetWithText(StoryWoodButton, label);
+  for (int index = 0; index < 300; index++) {
+    if (button.evaluate().isNotEmpty &&
+        tester.widget<StoryWoodButton>(button).onPressed != null) {
+      await tester.tap(button);
+      await tester.pump();
+      return;
+    }
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+  fail('$label did not become enabled.');
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets(
+    'level narration hides during quiz and three misses restart that level',
+    (WidgetTester tester) async {
+      await _pumpLivesScreen(tester, livesEnabled: true);
+
+      await _waitForText(tester, 'A NOTE FROM THE LIBRARIAN');
+      expect(
+        find.byKey(const ValueKey<String>('librarian-portrait')),
+        findsWidgets,
+      );
+      await _tapEnabledButton(tester, 'I UNDERSTAND');
+      await _waitForText(tester, 'Second level narration.');
+      expect(find.byIcon(Icons.favorite_rounded), findsNWidgets(3));
+
+      await _tapEnabledButton(tester, 'START LEVEL QUIZ');
+      await _waitForText(tester, 'Level two question 1');
+      expect(find.text('Second level narration.'), findsNothing);
+
+      for (int index = 1; index <= 3; index++) {
+        await tester.tap(find.text('Wrong answer $index'));
+        await tester.pump();
+        await _tapEnabledButton(tester, 'CONTINUE');
+
+        if (index < 3) {
+          expect(find.byIcon(Icons.favorite_rounded), findsNWidgets(3 - index));
+          await _tapEnabledButton(tester, 'NEXT QUESTION');
+          await _waitForText(tester, 'Level two question ${index + 1}');
+          final HistoryProgress? progress = await HistoryProgress.load(
+            _storyId,
+          );
+          expect(progress?.livesRemaining, 3 - index);
+        }
+      }
+
+      await _waitForText(tester, 'OUT OF HEARTS');
+      expect(
+        find.byKey(const ValueKey<String>('librarian-portrait')),
+        findsWidgets,
+      );
+      await _tapEnabledButton(tester, 'RESTART LEVEL');
+      await _waitForText(tester, 'Level two question 1');
+      expect(find.byIcon(Icons.favorite_rounded), findsNWidgets(3));
+      expect(find.text('A NOTE FROM THE LIBRARIAN'), findsNothing);
+
+      final HistoryProgress? progress = await HistoryProgress.load(_storyId);
+      expect(progress?.chapterIndex, 1);
+      expect(progress?.questionIndex, 0);
+      expect(progress?.scores[1], 0);
+      expect(progress?.livesRemaining, 3);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets('disabling lives hides the warning and hearts', (
+    WidgetTester tester,
+  ) async {
+    await _pumpLivesScreen(tester, livesEnabled: false);
+    await _waitForText(tester, 'Second level narration.');
+
+    expect(find.text('A NOTE FROM THE LIBRARIAN'), findsNothing);
+    expect(find.byIcon(Icons.favorite_rounded), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+}

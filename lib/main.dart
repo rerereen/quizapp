@@ -28,14 +28,18 @@ class MyApp extends StatelessWidget {
             : Brightness.light;
         return MaterialApp(
           debugShowCheckedModeBanner: false,
-          title: 'History of Villasis',
+          title: 'VillaQuiz',
           navigatorObservers: <NavigatorObserver>[historyRouteObserver],
           theme: AppTheme.lightTheme,
           darkTheme: AppTheme.darkTheme,
-          themeMode: SettingsService.instance.darkMode ? ThemeMode.dark : ThemeMode.light,
+          themeMode: SettingsService.instance.darkMode
+              ? ThemeMode.dark
+              : ThemeMode.light,
           builder: (BuildContext context, Widget? child) => MediaQuery(
             data: MediaQuery.of(context).copyWith(
-              textScaler: TextScaler.linear(SettingsService.instance.textSize.scaleFactor),
+              textScaler: TextScaler.linear(
+                SettingsService.instance.textSize.scaleFactor,
+              ),
             ),
             child: CupertinoTheme(
               data: AppTheme.cupertinoTheme(brightness),
@@ -45,7 +49,8 @@ class MyApp extends StatelessWidget {
           initialRoute: HomeScreen.routeName,
           routes: <String, WidgetBuilder>{
             HomeScreen.routeName: (_) => const HomeScreen(),
-            VillasisHistoryScreen.routeName: (_) => const VillasisHistoryScreen(),
+            VillasisHistoryScreen.routeName: (_) =>
+                const VillasisHistoryScreen(),
             CasualModeScreen.routeName: (_) => const CasualModeScreen(),
             SurvivalModeScreen.routeName: (_) => const SurvivalModeScreen(),
             SettingsScreen.routeName: (_) => const SettingsScreen(),
@@ -56,4 +61,3 @@ class MyApp extends StatelessWidget {
     );
   }
 }
-

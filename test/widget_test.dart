@@ -2,61 +2,76 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quizapp/main.dart';
+import 'package:quizapp/models/history_quiz_models.dart';
 import 'package:quizapp/screens/history/villasis_history_screen.dart';
+import 'package:quizapp/screens/history/story_chat_widgets.dart';
+import 'package:quizapp/services/history_quiz_data_service.dart';
 import 'package:quizapp/services/settings_service.dart';
+import 'package:quizapp/widgets/common/answer_option_button.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'story_test_assets.dart';
+
 void main() {
-  testWidgets('App shows the Villasis history entry point', (
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test(
+    'story data preserves all twelve levels and sixty four-choice questions',
+    () async {
+      final VillasisHistoryData data = await const HistoryQuizDataService()
+          .load('assets/data/villasis_history.json');
+
+      expect(data.chapters, hasLength(12));
+      expect(
+        data.chapters.fold<int>(
+          0,
+          (int total, HistoryChapter chapter) =>
+              total + chapter.questions.length,
+        ),
+        60,
+      );
+      for (final HistoryChapter chapter in data.chapters) {
+        expect(chapter.questions, hasLength(5));
+        for (final HistoryQuestion question in chapter.questions) {
+          expect(question.choices, hasLength(4));
+          expect(
+            question.choices.any(
+              (QuestionChoice choice) => choice.id == question.correctChoiceId,
+            ),
+            isTrue,
+          );
+        }
+      }
+    },
+  );
+
+  testWidgets('library start screen shows the declared image assets', (
     WidgetTester tester,
   ) async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
-    await tester.runAsync(
-      () => rootBundle.loadString('assets/data/villasis_history.json'),
+    installStoryAssetMocks();
+    expect(
+      (await rootBundle.load('assets/images/librar_bg.jpg')).lengthInBytes,
+      isPositive,
+    );
+    expect(
+      (await rootBundle.load('assets/images/librarian_icon.png')).lengthInBytes,
+      isPositive,
     );
     await tester.pumpWidget(const MyApp());
 
-    expect(find.text('HISTORY OF VILLASIS'), findsOneWidget);
+    expect(find.text('VILLAQUIZ'), findsOneWidget);
+    expect(
+      find.text('Discover the Story of the Colony of Bees'),
+      findsOneWidget,
+    );
     expect(find.text('START HISTORY'), findsOneWidget);
   });
 
-  testWidgets('Story narrator icon pulses while guide text is typing', (
+  testWidgets('answers can change until continue reveals feedback', (
     WidgetTester tester,
   ) async {
-    rootBundle.clear();
-    SharedPreferences.setMockInitialValues(<String, Object>{});
-    await tester.pumpWidget(const MaterialApp(home: VillasisHistoryScreen()));
-
-    final Finder narrator = find.byIcon(Icons.record_voice_over_rounded);
-    for (
-      int attempt = 0;
-      attempt < 30 && narrator.evaluate().isEmpty;
-      attempt++
-    ) {
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-
-    expect(narrator, findsOneWidget);
-    expect(find.byIcon(Icons.graphic_eq_rounded), findsOneWidget);
-    final Rect before = tester.getRect(narrator);
-    await tester.pump(const Duration(milliseconds: 100));
-    final Rect after = tester.getRect(narrator);
-    expect(after, isNot(before));
-
-    await tester.pump(const Duration(seconds: 5));
-    await tester.pump();
-    expect(find.byIcon(Icons.graphic_eq_rounded), findsNothing);
-    final Rect idleBefore = tester.getRect(narrator);
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(tester.getRect(narrator), isNot(idleBefore));
-
-    await tester.pumpWidget(const SizedBox.shrink());
-  });
-
-  testWidgets('Story avatar reacts to correct and incorrect answers', (
-    WidgetTester tester,
-  ) async {
-    rootBundle.clear();
+    installStoryAssetMocks();
     SharedPreferences.setMockInitialValues(<String, Object>{
       'settings_narrationEnabled': false,
       'history_progress_villasis_history_chapter': 0,
@@ -68,70 +83,141 @@ void main() {
     await SettingsService.instance.load();
     await tester.pumpWidget(const MaterialApp(home: VillasisHistoryScreen()));
 
-    Future<void> waitForChoice(String text) async {
+    Future<void> waitFor(String text) async {
       for (
-        int attempt = 0;
-        attempt < 300 && find.text(text).evaluate().isEmpty;
-        attempt++
+        int index = 0;
+        index < 300 && find.text(text, findRichText: true).evaluate().isEmpty;
+        index++
       ) {
         await tester.pump(const Duration(milliseconds: 50));
       }
-      expect(find.text(text), findsOneWidget);
+      expect(find.text(text, findRichText: true), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 50));
     }
 
-    await waitForChoice('Pandoyocan');
+    Future<void> waitForEnabledButton(String label) async {
+      final Finder button = find.widgetWithText(StoryWoodButton, label);
+      for (int index = 0; index < 300; index++) {
+        if (button.evaluate().isNotEmpty &&
+            tester.widget<StoryWoodButton>(button).onPressed != null) {
+          return;
+        }
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      fail('$label did not become enabled.');
+    }
+
+    await waitFor('Agno');
+    await tester.tap(find.text('Agno'));
+    await tester.pump();
+
+    AnswerOptionButton selected = tester.widget<AnswerOptionButton>(
+      find.widgetWithText(AnswerOptionButton, 'Agno'),
+    );
+    AnswerOptionButton correct = tester.widget<AnswerOptionButton>(
+      find.widgetWithText(AnswerOptionButton, 'Pandoyocan'),
+    );
+    expect(selected.state, AnswerOptionState.selected);
+    expect(correct.state, AnswerOptionState.defaultState);
+    expect(
+      tester
+          .widgetList<AnswerOptionButton>(find.byType(AnswerOptionButton))
+          .every((AnswerOptionButton button) => button.onTap != null),
+      isTrue,
+    );
     await tester.tap(find.text('Pandoyocan'));
     await tester.pump();
-    expect(find.byIcon(Icons.sentiment_very_satisfied_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.favorite_rounded), findsNothing);
-    final Finder avatar = find.byIcon(Icons.record_voice_over_rounded).last;
-    final Rect beforeBounce = tester.getRect(avatar);
-    await tester.pump(const Duration(milliseconds: 125));
-    expect(tester.getRect(avatar), isNot(beforeBounce));
-    await tester.pump(const Duration(milliseconds: 425));
-    expect(find.byIcon(Icons.sentiment_very_satisfied_rounded), findsNothing);
-
-    await waitForChoice('Colony of ants');
-    await tester.tap(find.text('Colony of ants'));
+    selected = tester.widget<AnswerOptionButton>(
+      find.widgetWithText(AnswerOptionButton, 'Pandoyocan'),
+    );
+    correct = tester.widget<AnswerOptionButton>(
+      find.widgetWithText(AnswerOptionButton, 'Agno'),
+    );
+    expect(selected.state, AnswerOptionState.selected);
+    expect(correct.state, AnswerOptionState.defaultState);
+    await tester.tap(find.text('Agno'));
     await tester.pump();
-    expect(find.byIcon(Icons.favorite_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.sentiment_very_satisfied_rounded), findsNothing);
-    final Rect beforeTilt = tester.getRect(avatar);
-    await tester.pump(const Duration(milliseconds: 125));
-    expect(tester.getRect(avatar), isNot(beforeTilt));
-    await tester.pump(const Duration(milliseconds: 425));
-    expect(find.byIcon(Icons.favorite_rounded), findsNothing);
 
+    await waitFor('CONTINUE');
+    await waitForEnabledButton('CONTINUE');
+    await tester.tap(find.widgetWithText(StoryWoodButton, 'CONTINUE'));
+    await tester.pump();
+    selected = tester.widget<AnswerOptionButton>(
+      find.widgetWithText(AnswerOptionButton, 'Agno'),
+    );
+    correct = tester.widget<AnswerOptionButton>(
+      find.widgetWithText(AnswerOptionButton, 'Pandoyocan'),
+    );
+    expect(selected.state, AnswerOptionState.incorrect);
+    expect(correct.state, AnswerOptionState.correct);
+    expect(
+      tester
+          .widgetList<AnswerOptionButton>(find.byType(AnswerOptionButton))
+          .every((AnswerOptionButton button) => button.onTap == null),
+      isTrue,
+    );
+    expect(
+      find.text('What does “Pandoyocan” mean?', findRichText: true),
+      findsNothing,
+    );
+
+    await waitFor('NEXT QUESTION');
+    await waitForEnabledButton('NEXT QUESTION');
+    await tester.tap(find.widgetWithText(StoryWoodButton, 'NEXT QUESTION'));
+    await tester.pump();
+    await waitFor('Colony of bees');
+    expect(find.text('QUESTION 2 OF 5'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pump(const Duration(milliseconds: 500));
   });
 
-  testWidgets('Story avatar respects reduced-motion preference', (
+  testWidgets('chat bubbles pop into view', (WidgetTester tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: StoryMessageBubble(
+            text: 'A new message',
+            kind: StoryMessageKind.player,
+          ),
+        ),
+      ),
+    );
+    final Finder message = find.text('A new message');
+    await tester.pump(const Duration(milliseconds: 80));
+    final double earlyWidth = tester.getRect(message).width;
+    await tester.pump(const Duration(milliseconds: 180));
+    expect(tester.getRect(message).width, greaterThan(earlyWidth));
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('librarian portrait moves gently and respects reduced motion', (
     WidgetTester tester,
   ) async {
-    rootBundle.clear();
-    SharedPreferences.setMockInitialValues(<String, Object>{});
+    installStoryAssetMocks();
+    final Finder portrait = find.byKey(
+      const ValueKey<String>('librarian-portrait'),
+    );
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(body: Center(child: LibrarianPortrait(size: 80))),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 500));
+    final Rect before = tester.getRect(portrait);
+    await tester.pump(const Duration(milliseconds: 160));
+    expect(tester.getRect(portrait), isNot(before));
+
     await tester.pumpWidget(
       const MaterialApp(
         home: MediaQuery(
           data: MediaQueryData(disableAnimations: true),
-          child: VillasisHistoryScreen(),
+          child: Scaffold(body: Center(child: LibrarianPortrait(size: 80))),
         ),
       ),
     );
-    final Finder avatar = find.byIcon(Icons.record_voice_over_rounded);
-    for (
-      int attempt = 0;
-      attempt < 30 && avatar.evaluate().isEmpty;
-      attempt++
-    ) {
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-    expect(avatar, findsOneWidget);
-    await tester.pump(const Duration(milliseconds: 300));
-    final Rect before = tester.getRect(avatar);
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(tester.getRect(avatar), before);
+    await tester.pump(const Duration(seconds: 2));
+    final Rect staticBefore = tester.getRect(portrait);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(tester.getRect(portrait), staticBefore);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 }

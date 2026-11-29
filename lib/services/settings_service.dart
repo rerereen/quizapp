@@ -32,6 +32,7 @@ class SettingsService extends ChangeNotifier {
   static const String _kSoundVolume = 'settings_soundVolume';
   static const String _kNarrationEnabled = 'settings_narrationEnabled';
   static const String _kNarrationVolume = 'settings_narrationVolume';
+  static const String _kLivesEnabled = 'settings_livesEnabled';
 
   bool _darkMode = false;
   AppTextSize _textSize = AppTextSize.medium;
@@ -39,6 +40,7 @@ class SettingsService extends ChangeNotifier {
   double _soundVolume = 0.8;
   bool _narrationEnabled = true;
   double _narrationVolume = 0.5;
+  bool _livesEnabled = true;
 
   bool get darkMode => _darkMode;
   AppTextSize get textSize => _textSize;
@@ -46,16 +48,23 @@ class SettingsService extends ChangeNotifier {
   double get soundVolume => _soundVolume;
   bool get narrationEnabled => _narrationEnabled;
   double get narrationVolume => _narrationVolume;
+  bool get livesEnabled => _livesEnabled;
 
   Future<void> load() async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     _darkMode = prefs.getBool(_kDarkMode) ?? false;
-    final int textSizeIndex = prefs.getInt(_kTextSize) ?? AppTextSize.medium.index;
-    _textSize = AppTextSize.values[textSizeIndex.clamp(0, AppTextSize.values.length - 1)];
+    final int textSizeIndex =
+        prefs.getInt(_kTextSize) ?? AppTextSize.medium.index;
+    _textSize = AppTextSize
+        .values[textSizeIndex.clamp(0, AppTextSize.values.length - 1)];
     _soundEnabled = prefs.getBool(_kSoundEnabled) ?? true;
     _soundVolume = prefs.getDouble(_kSoundVolume) ?? 0.8;
     _narrationEnabled = prefs.getBool(_kNarrationEnabled) ?? true;
-    _narrationVolume = (prefs.getDouble(_kNarrationVolume) ?? 0.5).clamp(0.0, 1.0);
+    _narrationVolume = (prefs.getDouble(_kNarrationVolume) ?? 0.5).clamp(
+      0.0,
+      1.0,
+    );
+    _livesEnabled = prefs.getBool(_kLivesEnabled) ?? true;
     notifyListeners();
   }
 
@@ -101,6 +110,13 @@ class SettingsService extends ChangeNotifier {
     await prefs.setDouble(_kNarrationVolume, _narrationVolume);
   }
 
+  Future<void> setLivesEnabled(bool value) async {
+    _livesEnabled = value;
+    notifyListeners();
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_kLivesEnabled, value);
+  }
+
   /// Realigns in-memory state with defaults after a full "Clear App Data" wipe.
   void resetToDefaults() {
     _darkMode = false;
@@ -109,6 +125,7 @@ class SettingsService extends ChangeNotifier {
     _soundVolume = 0.8;
     _narrationEnabled = true;
     _narrationVolume = 0.5;
+    _livesEnabled = true;
     notifyListeners();
   }
 }

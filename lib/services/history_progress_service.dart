@@ -12,6 +12,7 @@ class HistoryProgress {
     required this.narrationIndex,
     required this.isNarrationStage,
     required this.scores,
+    this.livesRemaining = 3,
   });
 
   final int chapterIndex;
@@ -19,6 +20,7 @@ class HistoryProgress {
   final int narrationIndex;
   final bool isNarrationStage;
   final List<int> scores;
+  final int livesRemaining;
 
   static String _prefix(String storyId) => 'history_progress_$storyId';
 
@@ -29,6 +31,7 @@ class HistoryProgress {
     await prefs.setInt('${p}_question', progress.questionIndex);
     await prefs.setInt('${p}_narration', progress.narrationIndex);
     await prefs.setBool('${p}_isNarration', progress.isNarrationStage);
+    await prefs.setInt('${p}_lives', progress.livesRemaining);
     await prefs.setStringList(
       '${p}_scores',
       progress.scores.map((int s) => s.toString()).toList(growable: false),
@@ -47,7 +50,18 @@ class HistoryProgress {
       narrationIndex: prefs.getInt('${p}_narration') ?? 0,
       isNarrationStage: prefs.getBool('${p}_isNarration') ?? true,
       scores: scores.map(int.parse).toList(growable: false),
+      livesRemaining: prefs.getInt('${p}_lives') ?? 3,
     );
+  }
+
+  static Future<void> clearIfScoreCountDiffers(
+    String storyId,
+    int expectedChapterCount,
+  ) async {
+    final HistoryProgress? saved = await load(storyId);
+    if (saved != null && saved.scores.length != expectedChapterCount) {
+      await clear(storyId);
+    }
   }
 
   /// Completed chapters remain unlocked even after the story is finished.
@@ -74,6 +88,7 @@ class HistoryProgress {
     await prefs.remove('${p}_question');
     await prefs.remove('${p}_narration');
     await prefs.remove('${p}_isNarration');
+    await prefs.remove('${p}_lives');
     await prefs.remove('${p}_scores');
   }
 

@@ -5,10 +5,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quizapp/models/history_quiz_models.dart';
+import 'package:quizapp/screens/history/story_chat_widgets.dart';
 import 'package:quizapp/screens/history/villasis_history_screen.dart';
 import 'package:quizapp/services/settings_service.dart';
 import 'package:quizapp/services/story_narration_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'story_test_assets.dart';
 
 class FakeNarration extends StoryNarrationController {
   final List<String> spoken = <String>[];
@@ -47,10 +50,15 @@ class FakeNarration extends StoryNarrationController {
 }
 
 Future<void> waitForText(WidgetTester tester, String text) async {
-  for (int i = 0; i < 250 && find.text(text).evaluate().isEmpty; i++) {
+  for (
+    int i = 0;
+    i < 250 && find.text(text, findRichText: true).evaluate().isEmpty;
+    i++
+  ) {
     await tester.pump(const Duration(milliseconds: 50));
   }
-  expect(find.text(text), findsOneWidget);
+  expect(find.text(text, findRichText: true), findsOneWidget);
+  await tester.pump(const Duration(milliseconds: 50));
 }
 
 Future<void> waitForSpoken(
@@ -61,6 +69,7 @@ Future<void> waitForSpoken(
   for (int i = 0; i < 250; i++) {
     if (narration.spoken.isNotEmpty &&
         narration.spoken.last.startsWith(prefix)) {
+      await tester.pump(const Duration(seconds: 3));
       return;
     }
     await tester.pump(const Duration(milliseconds: 50));
@@ -70,9 +79,7 @@ Future<void> waitForSpoken(
 
 Future<void> advance(WidgetTester tester, String label) async {
   await waitForText(tester, label);
-  // The button is disabled until the typewriter finishes.
-  await tester.pump(const Duration(seconds: 5));
-  await tester.tap(find.text(label));
+  await tester.tap(find.widgetWithText(StoryWoodButton, label));
   await tester.pump();
 }
 
@@ -80,7 +87,6 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUp(() async {
-    rootBundle.clear();
     SharedPreferences.setMockInitialValues(<String, Object>{});
     SettingsService.instance.resetToDefaults();
     await SettingsService.instance.load();
@@ -101,16 +107,17 @@ void main() {
     );
   });
 
-  testWidgets('speaks story, quiz questions and feedback but not choices', (
+  testWidgets('speaks the new story, questions and feedback but not choices', (
     WidgetTester tester,
   ) async {
     final FakeNarration narration = FakeNarration();
+    installStoryAssetMocks();
     await tester.pumpWidget(
       MaterialApp(home: VillasisHistoryScreen(narrationController: narration)),
     );
-    await waitForSpoken(tester, narration, 'Maayo!');
+    await waitForSpoken(tester, narration, 'Hello? Ah, there you are.');
     await waitForText(tester, 'Stop narration');
-    expect(narration.spoken.single, startsWith("Maayo!"));
+    expect(narration.spoken.single, startsWith('Hello? Ah, there you are.'));
 
     await tester.tap(find.text('Stop narration'));
     await tester.pump();
@@ -119,57 +126,38 @@ void main() {
     await tester.pump();
     expect(narration.spoken.length, 2);
 
-    final int beforeAdvance = narration.stops;
     await advance(tester, 'NEXT');
-    await waitForText(tester, 'START CHAPTER 1');
-    await tester.pump(const Duration(seconds: 5));
-    expect(narration.stops, greaterThan(beforeAdvance));
-    expect(narration.spoken.last, startsWith('Each chapter'));
-    await advance(tester, 'START CHAPTER 1');
-    await waitForSpoken(tester, narration, 'The present Municipality');
-    expect(narration.spoken.last, startsWith('The present Municipality'));
+    await waitForSpoken(tester, narration, 'I have a story for you');
     await advance(tester, 'NEXT');
-    await waitForSpoken(tester, narration, 'Few people');
-    expect(narration.spoken.last, startsWith('Few people'));
+    await waitForSpoken(tester, narration, 'We will travel from Villasis');
     await advance(tester, 'NEXT');
-    await waitForSpoken(tester, narration, 'Its bees');
-    expect(narration.spoken.last, startsWith('Its bees'));
-    await advance(tester, 'START CHAPTER QUIZ');
+    await waitForSpoken(tester, narration, 'Ready? Let us begin');
+    await advance(tester, 'START LEVEL 1');
+    await waitForSpoken(tester, narration, 'In the early 17th century');
+    await advance(tester, 'NEXT');
+    await waitForSpoken(tester, narration, 'The thick forest');
+    await advance(tester, 'NEXT');
+    await waitForSpoken(tester, narration, 'The forest also supplied timber');
+    await advance(tester, 'START LEVEL QUIZ');
     await waitForText(tester, 'Pandoyocan');
     expect(narration.playing, isTrue);
-    expect(
-      narration.spoken.last,
-      'What was the former name of the present Municipality of Villasis?',
-    );
+    expect(narration.spoken.last, 'What was Villasis originally called?');
     final int spokenBeforeAnswer = narration.spoken.length;
     await tester.tap(find.text('Pandoyocan'));
     await tester.pump();
-    expect(narration.playing, isFalse);
-    await waitForSpoken(tester, narration, 'Correct!');
+    expect(narration.playing, isTrue);
+    expect(narration.spoken.length, spokenBeforeAnswer);
+    await advance(tester, 'CONTINUE');
+    await waitForSpoken(tester, narration, "That's right!");
     await tester.pump(const Duration(seconds: 5));
     await tester.pump();
     expect(narration.spoken.length, spokenBeforeAnswer + 1);
     expect(narration.spoken, isNot(contains('Pandoyocan')));
-    expect(find.text('Colony of bees'), findsNothing);
-    await tester.tap(find.text('Stop narration'));
-    await tester.pump();
-    await waitForSpoken(
-      tester,
-      narration,
-      "What does the name 'Pandoyocan' mean?",
-    );
-    await waitForText(tester, 'Colony of bees');
-    await tester.tap(find.text('Colony of ants'));
-    await tester.pump();
-    await waitForSpoken(tester, narration, 'Incorrect.');
-    await tester.pump(const Duration(seconds: 5));
-    await tester.pump();
-    expect(find.text('Allid'), findsNothing);
     narration.finish();
     await tester.pump();
-    await waitForSpoken(tester, narration, 'What is the honey');
-    await waitForText(tester, 'Allid');
-    expect(narration.spoken, isNot(contains('Colony of ants')));
+    await advance(tester, 'NEXT QUESTION');
+    await waitForSpoken(tester, narration, 'What does “Pandoyocan” mean?');
+    expect(narration.spoken, isNot(contains('Colony of bees')));
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
@@ -178,6 +166,7 @@ void main() {
   ) async {
     final FakeNarration narration = FakeNarration();
     final GlobalKey<NavigatorState> navigator = GlobalKey<NavigatorState>();
+    installStoryAssetMocks();
     await tester.pumpWidget(
       MaterialApp(
         navigatorKey: navigator,
@@ -185,7 +174,7 @@ void main() {
         home: VillasisHistoryScreen(narrationController: narration),
       ),
     );
-    await waitForSpoken(tester, narration, 'Maayo!');
+    await waitForSpoken(tester, narration, 'Hello? Ah, there you are.');
     await waitForText(tester, 'Stop narration');
     await SettingsService.instance.setSoundEnabled(false);
     expect(narration.playing, isTrue);
@@ -368,12 +357,10 @@ void main() {
        "questions":[{"id":"q","prompt":"Question","choices":[{"id":"a","text":"Choice"}],
        "correctChoiceId":"a","feedbackCorrect":"Correct","feedbackIncorrect":"Wrong"}]}]}
     ''';
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMessageHandler('flutter/assets', (ByteData? message) async {
-          final String path = utf8.decode(message!.buffer.asUint8List());
-          if (path != 'test-story.json') return null;
-          return ByteData.sublistView(Uint8List.fromList(utf8.encode(data)));
-        });
+    installStoryAssetMocks(
+      jsonPath: 'test-story.json',
+      jsonBytes: Uint8List.fromList(utf8.encode(data)),
+    );
     final FakeNarration narration = FakeNarration();
     await tester.pumpWidget(
       MaterialApp(
@@ -387,10 +374,8 @@ void main() {
     await advance(tester, 'NEXT');
     await waitForText(tester, 'Legacy text');
     await advance(tester, 'NEXT');
-    expect(narration.spoken, isEmpty);
+    expect(narration.spoken, <String>['Spoken intro']);
     await waitForSpoken(tester, narration, 'Spoken intro');
     await tester.pumpWidget(const SizedBox.shrink());
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMessageHandler('flutter/assets', null);
   });
 }

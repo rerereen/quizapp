@@ -7,6 +7,9 @@ import 'package:quizapp/screens/home/home_screen.dart';
 import 'package:quizapp/services/history_progress_service.dart';
 import 'package:quizapp/services/settings_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:quizapp/screens/history/story_chat_widgets.dart';
+
+import 'story_test_assets.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -86,20 +89,10 @@ void main() {
       ],
     };
     final Uint8List bytes = Uint8List.fromList(utf8.encode(jsonEncode(data)));
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMessageHandler('flutter/assets', (ByteData? message) async {
-          final String key = utf8.decode(message!.buffer.asUint8List());
-          if (key == 'assets/data/villasis_history.json') {
-            return ByteData.sublistView(bytes);
-          }
-          return null;
-        });
-    addTearDown(() {
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMessageHandler('flutter/assets', null);
-      rootBundle.clear();
-    });
-    rootBundle.clear();
+    installStoryAssetMocks(
+      jsonPath: 'assets/data/villasis_history.json',
+      jsonBytes: bytes,
+    );
     SharedPreferences.setMockInitialValues(<String, Object>{
       'settings_narrationEnabled': false,
       'history_progress_villasis_history_chapter': 0,
@@ -119,42 +112,73 @@ void main() {
       expect(find.text(text), findsOneWidget);
     }
 
-    await waitFor('Chapter 1');
+    Future<void> waitForEnabledButton(String label) async {
+      final Finder button = find.widgetWithText(StoryWoodButton, label);
+      for (int index = 0; index < 300; index++) {
+        if (button.evaluate().isNotEmpty &&
+            tester.widget<StoryWoodButton>(button).onPressed != null) {
+          return;
+        }
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      fail('$label did not become enabled.');
+    }
+
+    await waitFor('LEVEL 1');
     expect(
       tester
           .widget<OutlinedButton>(
-            find.widgetWithText(OutlinedButton, 'Chapter 2'),
+            find.widgetWithText(OutlinedButton, 'LEVEL 2'),
           )
           .onPressed,
       isNull,
     );
-    await tester.ensureVisible(find.text('Chapter 1'));
+    await tester.ensureVisible(find.text('LEVEL 1'));
     await tester.pump();
-    await tester.tap(find.text('Chapter 1'));
+    await tester.tap(find.text('LEVEL 1'));
     await tester.pump();
     await waitFor('First answer');
     await tester.tap(find.text('First answer'));
+    await tester.pump();
+    await waitFor('CONTINUE');
+    await waitForEnabledButton('CONTINUE');
+    await tester.tap(find.widgetWithText(StoryWoodButton, 'CONTINUE'));
+    await tester.pump();
+    await waitFor('NEXT QUESTION');
+    await waitForEnabledButton('NEXT QUESTION');
+    await tester.tap(find.widgetWithText(StoryWoodButton, 'NEXT QUESTION'));
     await tester.pump();
     await waitFor('Second answer');
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pump(const Duration(milliseconds: 300));
 
-    final Rect viewport = tester.getRect(
-      find.byType(SingleChildScrollView).last,
+    final Rect viewport = tester.getRect(find.byType(ListView));
+    final Finder promptFinder = find.textContaining(
+      'Next question',
+      findRichText: true,
     );
-    final Rect prompt = tester.getRect(find.text(longPrompt));
-    expect(prompt.top, greaterThanOrEqualTo(viewport.top));
-    expect(prompt.top, lessThan(viewport.bottom));
+    expect(promptFinder, findsOneWidget);
+    final Rect prompt = tester.getRect(promptFinder);
+    expect(prompt.bottom, greaterThan(viewport.top));
+    expect(prompt.bottom, lessThanOrEqualTo(viewport.bottom));
 
     await tester.tap(find.text('Second answer'));
     await tester.pump();
-    await waitFor('Chapter Complete!');
+    await waitFor('CONTINUE');
+    await waitForEnabledButton('CONTINUE');
+    await tester.tap(find.widgetWithText(StoryWoodButton, 'CONTINUE'));
+    await tester.pump();
+    await waitFor('COMPLETE LEVEL');
+    await waitForEnabledButton('COMPLETE LEVEL');
+    await tester.tap(find.widgetWithText(StoryWoodButton, 'COMPLETE LEVEL'));
+    await tester.pump();
+    await waitFor('LEVEL 1 COMPLETE');
     expect(await HistoryProgress.completedChapters(kVillasisHistoryStoryId), 1);
     await tester.pump(const Duration(milliseconds: 400));
-    await tester.tap(find.text('Continue'));
+    await tester.tap(find.text('FINISH LEVEL'));
     await tester.pump(const Duration(milliseconds: 500));
-    await waitFor('Chapter 2');
-    final Finder chapterTwo = find.widgetWithText(OutlinedButton, 'Chapter 2');
+    await waitFor('LEVEL 2');
+    final Finder chapterTwo = find.widgetWithText(OutlinedButton, 'LEVEL 2');
     for (int i = 0; i < 30; i++) {
       if (tester.widget<OutlinedButton>(chapterTwo).onPressed != null) break;
       await tester.pump(const Duration(milliseconds: 50));

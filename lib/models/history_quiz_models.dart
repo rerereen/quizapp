@@ -65,24 +65,44 @@ class HistoryChapter {
     required this.title,
     required this.narration,
     required this.questions,
+    this.transition = const <StoryPassage>[],
   });
 
   final String id;
   final String title;
   final List<StoryPassage> narration;
   final List<HistoryQuestion> questions;
+  final List<StoryPassage> transition;
 
-  factory HistoryChapter.fromJson(Map<String, dynamic> json) => HistoryChapter(
-    id: (json['id'] ?? '').toString(),
-    title: (json['title'] ?? '').toString(),
-    narration: (json['narration'] as List<dynamic>? ?? <dynamic>[])
-        .map(StoryPassage.fromJson)
-        .toList(growable: false),
-    questions: (json['questions'] as List<dynamic>? ?? <dynamic>[])
-        .whereType<Map<String, dynamic>>()
-        .map(HistoryQuestion.fromJson)
-        .toList(growable: false),
-  );
+  factory HistoryChapter.fromJson(Map<String, dynamic> json) {
+    final dynamic transitionJson = json['transition'];
+    final List<StoryPassage> transition;
+    if (transitionJson == null ||
+        (transitionJson is Map<String, dynamic> && transitionJson.isEmpty)) {
+      transition = const <StoryPassage>[];
+    } else if (transitionJson is List<dynamic>) {
+      transition = transitionJson
+          .map(StoryPassage.fromJson)
+          .toList(growable: false);
+    } else if (transitionJson is Map<String, dynamic>) {
+      transition = <StoryPassage>[StoryPassage.fromJson(transitionJson)];
+    } else {
+      throw const FormatException('Invalid level transition.');
+    }
+
+    return HistoryChapter(
+      id: (json['id'] ?? '').toString(),
+      title: (json['title'] ?? '').toString(),
+      narration: (json['narration'] as List<dynamic>? ?? <dynamic>[])
+          .map(StoryPassage.fromJson)
+          .toList(growable: false),
+      questions: (json['questions'] as List<dynamic>? ?? <dynamic>[])
+          .whereType<Map<String, dynamic>>()
+          .map(HistoryQuestion.fromJson)
+          .toList(growable: false),
+      transition: transition,
+    );
+  }
 }
 
 class VillasisHistoryData {
@@ -92,6 +112,9 @@ class VillasisHistoryData {
     required this.guideName,
     required this.introduction,
     required this.chapters,
+    this.completion = const <StoryPassage>[],
+    this.completionQuote = '',
+    this.completionThankYou = 'Thank you for remembering.',
   });
 
   final String id;
@@ -99,6 +122,9 @@ class VillasisHistoryData {
   final String guideName;
   final List<StoryPassage> introduction;
   final List<HistoryChapter> chapters;
+  final List<StoryPassage> completion;
+  final String completionQuote;
+  final String completionThankYou;
 
   factory VillasisHistoryData.fromJson(Map<String, dynamic> json) =>
       VillasisHistoryData(
@@ -112,5 +138,12 @@ class VillasisHistoryData {
             .whereType<Map<String, dynamic>>()
             .map(HistoryChapter.fromJson)
             .toList(growable: false),
+        completion: (json['completion'] as List<dynamic>? ?? <dynamic>[])
+            .map(StoryPassage.fromJson)
+            .toList(growable: false),
+        completionQuote: (json['completionQuote'] ?? '').toString(),
+        completionThankYou:
+            (json['completionThankYou'] ?? 'Thank you for remembering.')
+                .toString(),
       );
 }
