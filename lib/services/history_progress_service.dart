@@ -24,9 +24,21 @@ class HistoryProgress {
 
   static String _prefix(String storyId) => 'history_progress_$storyId';
 
+  static Future<void> _preserveCompleted(
+    SharedPreferences prefs,
+    String storyId,
+  ) async {
+    final String p = _prefix(storyId);
+    final int completed = await completedChapters(storyId);
+    if (completed > (prefs.getInt('${p}_completed') ?? 0)) {
+      await prefs.setInt('${p}_completed', completed);
+    }
+  }
+
   static Future<void> save(String storyId, HistoryProgress progress) async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     final String p = _prefix(storyId);
+    await _preserveCompleted(prefs, storyId);
     await prefs.setInt('${p}_chapter', progress.chapterIndex);
     await prefs.setInt('${p}_question', progress.questionIndex);
     await prefs.setInt('${p}_narration', progress.narrationIndex);
@@ -60,7 +72,7 @@ class HistoryProgress {
   ) async {
     final HistoryProgress? saved = await load(storyId);
     if (saved != null && saved.scores.length != expectedChapterCount) {
-      await clear(storyId);
+      await clearResume(storyId);
     }
   }
 
@@ -84,6 +96,7 @@ class HistoryProgress {
   static Future<void> clearResume(String storyId) async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     final String p = _prefix(storyId);
+    await _preserveCompleted(prefs, storyId);
     await prefs.remove('${p}_chapter');
     await prefs.remove('${p}_question');
     await prefs.remove('${p}_narration');

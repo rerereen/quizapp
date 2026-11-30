@@ -3,7 +3,10 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:quizapp/models/history_quiz_models.dart';
+import 'package:quizapp/screens/history/villasis_history_screen.dart';
 import 'package:quizapp/screens/home/home_screen.dart';
+import 'package:quizapp/screens/settings/settings_screen.dart';
 import 'package:quizapp/services/history_progress_service.dart';
 import 'package:quizapp/services/settings_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -27,6 +30,131 @@ void main() {
     expect(await HistoryProgress.completedChapters(kVillasisHistoryStoryId), 3);
     await HistoryProgress.clear(kVillasisHistoryStoryId);
     expect(await HistoryProgress.completedChapters(kVillasisHistoryStoryId), 0);
+  });
+
+  test('legacy unlocks survive replaying an earlier chapter', () async {
+    SharedPreferences.setMockInitialValues(<String, Object>{
+      'history_progress_villasis_history_chapter': 2,
+      'history_progress_villasis_history_scores': <String>['1', '1', '0'],
+    });
+    await HistoryProgress.save(
+      kVillasisHistoryStoryId,
+      const HistoryProgress(
+        chapterIndex: 0,
+        questionIndex: 0,
+        narrationIndex: 0,
+        isNarrationStage: false,
+        scores: <int>[0, 0, 0],
+      ),
+    );
+    expect(await HistoryProgress.completedChapters(kVillasisHistoryStoryId), 2);
+    await HistoryProgress.clearResume(kVillasisHistoryStoryId);
+    expect(await HistoryProgress.completedChapters(kVillasisHistoryStoryId), 2);
+  });
+
+  test('invalidated resume data does not clear completed chapters', () async {
+    SharedPreferences.setMockInitialValues(<String, Object>{
+      'history_progress_villasis_history_chapter': 2,
+      'history_progress_villasis_history_scores': <String>['1', '1', '0'],
+    });
+    await HistoryProgress.clearIfScoreCountDiffers(kVillasisHistoryStoryId, 4);
+    expect(await HistoryProgress.load(kVillasisHistoryStoryId), isNull);
+    expect(await HistoryProgress.completedChapters(kVillasisHistoryStoryId), 2);
+    await HistoryProgress.clear(kVillasisHistoryStoryId);
+    expect(await HistoryProgress.completedChapters(kVillasisHistoryStoryId), 0);
+  });
+
+  testWidgets('summary returns home without resetting levels', (
+    WidgetTester tester,
+  ) async {
+    final Map<String, dynamic> data = <String, dynamic>{
+      'id': kVillasisHistoryStoryId,
+      'title': 'Test history',
+      'guideName': 'Guide',
+      'chapters': <Object>[
+        <String, Object>{'id': 'one', 'title': 'First'},
+        <String, Object>{'id': 'two', 'title': 'Second'},
+      ],
+    };
+    installStoryAssetMocks(
+      jsonPath: 'assets/data/villasis_history.json',
+      jsonBytes: Uint8List.fromList(utf8.encode(jsonEncode(data))),
+    );
+    SharedPreferences.setMockInitialValues(<String, Object>{
+      'settings_narrationEnabled': false,
+      'history_progress_villasis_history_completed': 2,
+    });
+    SettingsService.instance.resetToDefaults();
+    await SettingsService.instance.load();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: HistorySummaryScreen(
+          data: VillasisHistoryData.fromJson(data),
+          chapterScores: const <int>[0, 0],
+        ),
+        routes: <String, WidgetBuilder>{
+          '/home': (_) => const HomeScreen(),
+          '/settings': (_) => const SettingsScreen(),
+        },
+      ),
+    );
+    expect(find.text('PLAY AGAIN'), findsNothing);
+    await tester.ensureVisible(find.text('RETURN HOME'));
+    await tester.tap(find.text('RETURN HOME'));
+    for (int i = 0; i < 100 && find.text('LEVEL 2').evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(await HistoryProgress.completedChapters(kVillasisHistoryStoryId), 2);
+    expect(
+      tester
+          .widget<OutlinedButton>(
+            find.widgetWithText(OutlinedButton, 'LEVEL 2'),
+          )
+          .onPressed,
+      isNotNull,
+    );
+
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.scrollUntilVisible(
+      find.text('Reset History Progress'),
+      200,
+      scrollable: find.descendant(
+        of: find.byType(SettingsScreen),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    await tester.ensureVisible(find.text('Reset History Progress'));
+    await tester.pump();
+    await tester.tap(find.text('Reset History Progress'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.text('Confirm'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    for (int i = 0; i < 100; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+      final Finder level = find.widgetWithText(OutlinedButton, 'LEVEL 2');
+      if (level.evaluate().isNotEmpty &&
+          tester.widget<OutlinedButton>(level).onPressed == null) {
+        break;
+      }
+    }
+    expect(await HistoryProgress.completedChapters(kVillasisHistoryStoryId), 0);
+    expect(
+      tester
+          .widget<OutlinedButton>(
+            find.widgetWithText(OutlinedButton, 'LEVEL 2'),
+          )
+          .onPressed,
+      isNull,
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 
   testWidgets('chapter selection unlocks next and keeps saved story position', (

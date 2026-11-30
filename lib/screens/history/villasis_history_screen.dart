@@ -164,7 +164,7 @@ class _VillasisHistoryScreenState extends State<VillasisHistoryScreen>
           saved.chapterIndex < data.chapters.length) {
         await _resumeFromProgress(saved);
       } else {
-        if (saved != null) await HistoryProgress.clear(data.id);
+        if (saved != null) await HistoryProgress.clearResume(data.id);
         if (data.introduction.isNotEmpty) {
           await _playIntroduction();
         } else {
@@ -1087,14 +1087,10 @@ class HistorySummaryScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 24),
                       StoryWoodButton(
-                        label: 'PLAY AGAIN',
-                        icon: Icons.replay_rounded,
-                        onPressed: () async {
-                          await HistoryProgress.clear(data.id);
-                          if (context.mounted) {
-                            Navigator.of(context).pushReplacementNamed('/home');
-                          }
-                        },
+                        label: 'RETURN HOME',
+                        icon: Icons.home_rounded,
+                        onPressed: () =>
+                            Navigator.of(context).pushReplacementNamed('/home'),
                       ),
                     ],
                   ),
