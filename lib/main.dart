@@ -29,7 +29,6 @@ class MyApp extends StatelessWidget {
         return MaterialApp(
           debugShowCheckedModeBanner: false,
           title: 'VillaQuiz',
-          navigatorObservers: <NavigatorObserver>[historyRouteObserver],
           theme: AppTheme.lightTheme,
           darkTheme: AppTheme.darkTheme,
           themeMode: SettingsService.instance.darkMode

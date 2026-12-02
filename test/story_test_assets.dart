@@ -10,19 +10,19 @@ const String _storyFixture = '''
   "title": "VillaQuiz",
   "guideName": "Female Librarian",
   "introduction": [
-    {"text": "Hello? Ah, there you are. Welcome to the Villasis History Library.", "speak": true},
-    {"text": "I have a story for you: the story of a forest, a town, and the people who made it their home.", "speak": true},
-    {"text": "We will travel from Villasis’s beginnings to its church, its wartime history, and its harvests. Along the way, I will ask you a few questions.", "speak": true},
-    {"text": "Ready? Let us begin with a forest full of bees.", "speak": true}
+    {"text": "Hello? Ah, there you are. Welcome to the Villasis History Library."},
+    {"text": "I have a story for you: the story of a forest, a town, and the people who made it their home."},
+    {"text": "We will travel from Villasis’s beginnings to its church, its wartime history, and its harvests. Along the way, I will ask you a few questions."},
+    {"text": "Ready? Let us begin with a forest full of bees."}
   ],
   "chapters": [
     {
       "id": "level_1",
       "title": "The Colony of Bees",
       "narration": [
-        {"text": "In the early 17th century, the place we now call Villasis was a barrio of Malasiqui. It was known as Pandoyocan, meaning “colony of bees.”", "speak": true},
-        {"text": "The thick forest was a nesting ground for bees called oyocan. They produced honey called allid, while beeswax was used in cloth weaving.", "speak": true},
-        {"text": "The forest also supplied timber, and the banks of the Agno River yielded gold dust called mocmoc.", "speak": true}
+        {"text": "In the early 17th century, the place we now call Villasis was a barrio of Malasiqui. It was known as Pandoyocan, meaning “colony of bees.”"},
+        {"text": "The thick forest was a nesting ground for bees called oyocan. They produced honey called allid, while beeswax was used in cloth weaving."},
+        {"text": "The forest also supplied timber, and the banks of the Agno River yielded gold dust called mocmoc."}
       ],
       "questions": [
         {
@@ -92,13 +92,12 @@ const String _storyFixture = '''
         }
       ],
       "transition": {
-        "text": "Well done. Now let us discover how Pandoyocan became a town.",
-        "speak": true
+        "text": "Well done. Now let us discover how Pandoyocan became a town."
       }
     }
   ],
   "completion": [
-    {"text": "You have completed the Villasis History Quiz.", "speak": true}
+    {"text": "You have completed the Villasis History Quiz."}
   ],
   "completionQuote": "The colony of bees.",
   "completionThankYou": "Thank you for remembering."

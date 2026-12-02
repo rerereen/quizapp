@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../../models/history_quiz_models.dart';
 import '../../services/history_progress_service.dart';
 import '../../services/history_quiz_data_service.dart';
+import '../../services/settings_service.dart';
 import '../../services/sound_service.dart';
+import '../../services/stats_service.dart';
 import '../../theme/app_tokens.dart';
 import '../history/story_chat_widgets.dart';
 import '../history/villasis_history_screen.dart';
@@ -36,6 +38,9 @@ class _HomeScreenState extends State<HomeScreen> {
       data.id,
       data.chapters.length,
     );
+    if (SettingsService.instance.unlockAllLevels) {
+      return (data, data.chapters.length - 1);
+    }
     return (data, await HistoryProgress.completedChapters(data.id));
   }
 
@@ -68,9 +73,11 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final AppThemeTokens tokens = context.tokens;
+    final bool darkMode = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: StoryBackdrop(
+        dark: darkMode,
         child: SafeArea(
           child: LayoutBuilder(
             builder: (BuildContext context, BoxConstraints constraints) =>
@@ -91,20 +98,88 @@ class _HomeScreenState extends State<HomeScreen> {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: <Widget>[
                               Row(
-                                mainAxisAlignment: MainAxisAlignment.end,
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
                                 children: <Widget>[
-                                  _HomeIconButton(
-                                    tooltip: 'Your stats',
-                                    icon: Icons.auto_graph_rounded,
-                                    onPressed: () => Navigator.of(
-                                      context,
-                                    ).pushNamed(StatsScreen.routeName),
+                                  FutureBuilder<QuizStats>(
+                                    future: StatsService.instance.load(),
+                                    builder:
+                                        (
+                                          BuildContext context,
+                                          AsyncSnapshot<QuizStats> snapshot,
+                                        ) {
+                                          if (!snapshot.hasData) {
+                                            return const SizedBox.shrink();
+                                          }
+                                          final int knowledgePoints = snapshot
+                                              .data!
+                                              .totalKnowledgePoints
+                                              .round();
+                                          return Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 12,
+                                              vertical: 8,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: tokens.gold.withValues(
+                                                alpha: 0.16,
+                                              ),
+                                              borderRadius:
+                                                  BorderRadius.circular(
+                                                    AppRadius.pill,
+                                                  ),
+                                              border: Border.all(
+                                                color: tokens.gold.withValues(
+                                                  alpha: 0.65,
+                                                ),
+                                              ),
+                                            ),
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: <Widget>[
+                                                Icon(
+                                                  Icons.stars_rounded,
+                                                  color: tokens.gold,
+                                                  size: 20,
+                                                ),
+                                                const SizedBox(width: 6),
+                                                Text(
+                                                  '$knowledgePoints KP',
+                                                  style: Theme.of(context)
+                                                      .textTheme
+                                                      .titleMedium
+                                                      ?.copyWith(
+                                                        color: darkMode
+                                                            ? const Color(
+                                                                0xFFFFE6A6,
+                                                              )
+                                                            : tokens.primary,
+                                                        fontSize: 20,
+                                                        fontWeight:
+                                                            FontWeight.w800,
+                                                      ),
+                                                ),
+                                              ],
+                                            ),
+                                          );
+                                        },
                                   ),
-                                  const SizedBox(width: 8),
-                                  _HomeIconButton(
-                                    tooltip: 'Settings',
-                                    icon: Icons.settings_rounded,
-                                    onPressed: _openSettings,
+                                  Row(
+                                    children: <Widget>[
+                                      _HomeIconButton(
+                                        tooltip: 'Your stats',
+                                        icon: Icons.auto_graph_rounded,
+                                        onPressed: () => Navigator.of(
+                                          context,
+                                        ).pushNamed(StatsScreen.routeName),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      _HomeIconButton(
+                                        tooltip: 'Settings',
+                                        icon: Icons.settings_rounded,
+                                        onPressed: _openSettings,
+                                      ),
+                                    ],
                                   ),
                                 ],
                               ),

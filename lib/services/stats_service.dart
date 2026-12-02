@@ -11,6 +11,7 @@ class QuizStats {
     required this.bestSurvivalStreak,
     required this.historyChaptersCompleted,
     required this.historyQuizzesCompleted,
+    required this.totalKnowledgePoints,
   });
 
   static const QuizStats empty = QuizStats(
@@ -22,6 +23,7 @@ class QuizStats {
     bestSurvivalStreak: 0,
     historyChaptersCompleted: 0,
     historyQuizzesCompleted: 0,
+    totalKnowledgePoints: 0,
   );
 
   final int casualQuizzesPlayed;
@@ -32,6 +34,7 @@ class QuizStats {
   final int bestSurvivalStreak;
   final int historyChaptersCompleted;
   final int historyQuizzesCompleted;
+  final double totalKnowledgePoints;
 
   double get accuracy =>
       totalQuestionsAnswered == 0 ? 0 : totalCorrectAnswers / totalQuestionsAnswered;
@@ -50,6 +53,7 @@ class StatsService {
   static const String _kBestSurvivalStreak = 'stats_bestSurvivalStreak';
   static const String _kHistoryChapters = 'stats_historyChaptersCompleted';
   static const String _kHistoryQuizzes = 'stats_historyQuizzesCompleted';
+  static const String _kTotalKP = 'stats_totalKnowledgePoints';
 
   Future<QuizStats> load() async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
@@ -62,6 +66,7 @@ class StatsService {
       bestSurvivalStreak: prefs.getInt(_kBestSurvivalStreak) ?? 0,
       historyChaptersCompleted: prefs.getInt(_kHistoryChapters) ?? 0,
       historyQuizzesCompleted: prefs.getInt(_kHistoryQuizzes) ?? 0,
+      totalKnowledgePoints: prefs.getDouble(_kTotalKP) ?? 0,
     );
   }
 
@@ -70,10 +75,17 @@ class StatsService {
     required int correct,
     required int total,
     required int bestStreak,
+    double? knowledgePoints,
   }) async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     await prefs.setInt(_kQuestionsAnswered, (prefs.getInt(_kQuestionsAnswered) ?? 0) + total);
     await prefs.setInt(_kCorrectAnswers, (prefs.getInt(_kCorrectAnswers) ?? 0) + correct);
+    if (knowledgePoints != null && knowledgePoints > 0) {
+      await prefs.setDouble(
+        _kTotalKP,
+        (prefs.getDouble(_kTotalKP) ?? 0) + knowledgePoints,
+      );
+    }
     if (survival) {
       await prefs.setInt(_kSurvivalPlayed, (prefs.getInt(_kSurvivalPlayed) ?? 0) + 1);
       if (correct > (prefs.getInt(_kBestSurvivalScore) ?? 0)) {
@@ -92,6 +104,15 @@ class StatsService {
     await prefs.setInt(_kHistoryChapters, (prefs.getInt(_kHistoryChapters) ?? 0) + 1);
   }
 
+  Future<void> recordHistoryChapterKP(double knowledgePoints) async {
+    if (knowledgePoints <= 0) return;
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    await prefs.setDouble(
+      _kTotalKP,
+      (prefs.getDouble(_kTotalKP) ?? 0) + knowledgePoints,
+    );
+  }
+
   Future<void> recordHistoryQuizComplete() async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     await prefs.setInt(_kHistoryQuizzes, (prefs.getInt(_kHistoryQuizzes) ?? 0) + 1);
@@ -108,6 +129,7 @@ class StatsService {
       _kBestSurvivalStreak,
       _kHistoryChapters,
       _kHistoryQuizzes,
+      _kTotalKP,
     ]) {
       await prefs.remove(key);
     }

@@ -64,7 +64,6 @@ Future<void> _pumpLivesScreen(
   required bool livesEnabled,
 }) async {
   SharedPreferences.setMockInitialValues(<String, Object>{
-    'settings_narrationEnabled': false,
     'settings_livesEnabled': livesEnabled,
     'history_progress_${_storyId}_chapter': 1,
     'history_progress_${_storyId}_question': 0,
@@ -125,6 +124,7 @@ void main() {
       await _tapEnabledButton(tester, 'START LEVEL QUIZ');
       await _waitForText(tester, 'Level two question 1');
       expect(find.text('Second level narration.'), findsNothing);
+      expect(find.text('SCORE 0'), findsOneWidget);
 
       for (int index = 1; index <= 3; index++) {
         await tester.tap(find.text('Wrong answer $index'));
@@ -169,6 +169,62 @@ void main() {
 
     expect(find.text('A NOTE FROM THE LIBRARIAN'), findsNothing);
     expect(find.byIcon(Icons.favorite_rounded), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('story results must be acknowledged before the next level', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{
+      'settings_livesEnabled': false,
+    });
+    await SettingsService.instance.load();
+    installStoryAssetMocks(
+      jsonPath: _storyPath,
+      jsonBytes: Uint8List.fromList(utf8.encode(jsonEncode(_storyData))),
+    );
+    await tester.pumpWidget(
+      const MaterialApp(home: VillasisHistoryScreen(assetPath: _storyPath)),
+    );
+    await _waitForText(tester, 'First answer');
+    await tester.tap(find.text('First answer'));
+    await tester.pump();
+    await _tapEnabledButton(tester, 'CONTINUE');
+    expect(find.text('SCORE 1'), findsOneWidget);
+    await _tapEnabledButton(tester, 'COMPLETE LEVEL');
+    await _waitForText(tester, 'Level 1 results');
+    expect(find.text('Score: 1 / 1'), findsOneWidget);
+    expect(find.text('Accuracy: 100%'), findsOneWidget);
+    expect(find.text('15 KP'), findsOneWidget);
+    final Text knowledgePoints = tester.widget<Text>(find.text('15 KP'));
+    expect(knowledgePoints.style?.fontSize, greaterThanOrEqualTo(24));
+    expect(
+      find.descendant(
+        of: find.byType(Dialog),
+        matching: find.byType(LibrarianPortrait),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Second level narration.'), findsNothing);
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    expect(find.text('Level 1 results'), findsOneWidget);
+    tester.view.physicalSize = const Size(320, 480);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    final Finder continueButton = find.widgetWithText(
+      StoryWoodButton,
+      'CONTINUE',
+    );
+    await tester.ensureVisible(continueButton);
+    await tester.pump();
+    await tester.tap(continueButton);
+    await tester.pump();
+    await _tapEnabledButton(tester, 'NEXT LEVEL');
+    await _waitForText(tester, 'Second level narration.');
     await tester.pumpWidget(const SizedBox.shrink());
   });
 }

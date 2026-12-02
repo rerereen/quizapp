@@ -136,51 +136,6 @@ class SettingsScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 20),
                 const _SectionHeader('Sound'),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: ListRow(
-                      leadingIcon: Icons.record_voice_over_rounded,
-                      title: 'Story Mode Narration',
-                      trailing: AppSwitch(
-                        value: settings.narrationEnabled,
-                        onChanged: settings.setNarrationEnabled,
-                        semanticLabel: 'Story mode narration',
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Row(
-                          children: <Widget>[
-                            const Icon(Icons.volume_up_rounded),
-                            const SizedBox(width: 12),
-                            const Text('Narration Volume'),
-                            const Spacer(),
-                            Text(
-                              '${(settings.narrationVolume * 100).round()}%',
-                            ),
-                          ],
-                        ),
-                        Semantics(
-                          label: 'Narration volume',
-                          child: Slider(
-                            value: settings.narrationVolume,
-                            onChanged: settings.setNarrationVolume,
-                            semanticFormatterCallback: (double value) =>
-                                '${(value * 100).round()} percent',
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
                 const SizedBox(height: 8),
                 Card(
                   child: Padding(
@@ -205,12 +160,28 @@ class SettingsScreen extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     child: ListRow(
                       leadingIcon: Icons.favorite_rounded,
-                      title: 'Lives System (Temporary)',
+                      title: 'Lives System',
                       subtitle: 'Three mistakes restart the current level',
                       trailing: AppSwitch(
                         value: settings.livesEnabled,
                         onChanged: settings.setLivesEnabled,
                         semanticLabel: 'Lives system',
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: ListRow(
+                      leadingIcon: Icons.lock_open_rounded,
+                      title: 'Unlock All Levels',
+                      subtitle: 'Bypass level locks to jump to any level',
+                      trailing: AppSwitch(
+                        value: settings.unlockAllLevels,
+                        onChanged: settings.setUnlockAllLevels,
+                        semanticLabel: 'Unlock all levels',
                       ),
                     ),
                   ),

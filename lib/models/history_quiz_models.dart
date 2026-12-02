@@ -18,6 +18,9 @@ class HistoryQuestion {
     required this.correctChoiceId,
     required this.feedbackCorrect,
     required this.feedbackIncorrect,
+    this.promptAudioAsset,
+    this.feedbackCorrectAudioAsset,
+    this.feedbackIncorrectAudioAsset,
   });
 
   final String id;
@@ -26,6 +29,9 @@ class HistoryQuestion {
   final String correctChoiceId;
   final String feedbackCorrect;
   final String feedbackIncorrect;
+  final String? promptAudioAsset;
+  final String? feedbackCorrectAudioAsset;
+  final String? feedbackIncorrectAudioAsset;
 
   factory HistoryQuestion.fromJson(Map<String, dynamic> json) =>
       HistoryQuestion(
@@ -38,21 +44,25 @@ class HistoryQuestion {
         correctChoiceId: (json['correctChoiceId'] ?? '').toString(),
         feedbackCorrect: (json['feedbackCorrect'] ?? '').toString(),
         feedbackIncorrect: (json['feedbackIncorrect'] ?? '').toString(),
+        promptAudioAsset: json['promptAudioAsset'] as String?,
+        feedbackCorrectAudioAsset: json['feedbackCorrectAudioAsset'] as String?,
+        feedbackIncorrectAudioAsset:
+            json['feedbackIncorrectAudioAsset'] as String?,
       );
 }
 
 class StoryPassage {
-  const StoryPassage({required this.text, this.speak = false});
+  const StoryPassage({required this.text, this.audioAsset});
 
   final String text;
-  final bool speak;
+  final String? audioAsset;
 
   factory StoryPassage.fromJson(dynamic value) {
     if (value is String) return StoryPassage(text: value);
     if (value is Map<String, dynamic> && value['text'] is String) {
       return StoryPassage(
         text: value['text'] as String,
-        speak: value['speak'] == true,
+        audioAsset: value['audioAsset'] as String?,
       );
     }
     throw const FormatException('Invalid story passage.');

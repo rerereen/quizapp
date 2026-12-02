@@ -22,6 +22,7 @@ class StatsScreen extends StatelessWidget {
           final QuizStats stats = snapshot.data!;
           final ColorScheme scheme = Theme.of(context).colorScheme;
           final List<_StatRow> rows = <_StatRow>[
+            _StatRow(Icons.card_giftcard_rounded, 'Total Knowledge Points', '${stats.totalKnowledgePoints.round()}'),
             _StatRow(Icons.menu_book_rounded, 'Casual quizzes played', '${stats.casualQuizzesPlayed}'),
             _StatRow(Icons.shield_rounded, 'Survival runs played', '${stats.survivalRunsPlayed}'),
             _StatRow(Icons.emoji_events_rounded, 'Best survival score', '${stats.bestSurvivalScore}'),

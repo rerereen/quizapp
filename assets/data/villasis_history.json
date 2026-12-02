@@ -7,19 +7,19 @@
     "introduction":  [
                          {
                              "text":  "Hello? Ah, there you are. Welcome to the Villasis History Library.",
-                             "speak":  true
+                             "audioAsset":  "assets/voiceover/intro/intro_01.mp3"
                          },
                          {
                              "text":  "I have a story for you: the story of a forest, a town, and the people who made it their home.",
-                             "speak":  true
+                             "audioAsset":  "assets/voiceover/intro/intro_02.mp3"
                          },
                          {
                              "text":  "We will travel from Villasis’s beginnings to its church, its wartime history, and its harvests. Along the way, I will ask you a few questions.",
-                             "speak":  true
+                             "audioAsset":  "assets/voiceover/intro/intro_03.mp3"
                          },
                          {
                              "text":  "Ready? Let us begin with a forest full of bees.",
-                             "speak":  true
+                             "audioAsset":  "assets/voiceover/intro/intro_04.mp3"
                          }
                      ],
     "chapters":  [
@@ -29,21 +29,22 @@
                          "narration":  [
                                            {
                                                "text":  "In the early 17th century, the place we now call Villasis was a barrio of Malasiqui. It was known as Pandoyocan, meaning “colony of bees.”",
-                                               "speak":  true
+                                               "audioAsset":  "assets/voiceover/level_01/level_1_narration_01.mp3"
                                            },
                                            {
                                                "text":  "The thick forest was a nesting ground for bees called oyocan. They produced honey called allid, while beeswax was used in cloth weaving.",
-                                               "speak":  true
+                                               "audioAsset":  "assets/voiceover/level_01/level_1_narration_02.mp3"
                                            },
                                            {
                                                "text":  "The forest also supplied timber, and the banks of the Agno River yielded gold dust called mocmoc.",
-                                               "speak":  true
+                                               "audioAsset":  "assets/voiceover/level_01/level_1_narration_03.mp3"
                                            }
                                        ],
                          "questions":  [
                                            {
                                                "id":  "level1_q1",
                                                "prompt":  "What was Villasis originally called?",
+                                               "promptAudioAsset":  "assets/voiceover/level_01/level1_q1_prompt.mp3",
                                                "choices":  [
                                                                {
                                                                    "id":  "a",
@@ -64,11 +65,14 @@
                                                            ],
                                                "correctChoiceId":  "b",
                                                "feedbackCorrect":  "That\u0027s right! Pandoyocan is correct. Well remembered.",
-                                               "feedbackIncorrect":  "Not quite. The correct answer is Pandoyocan. Keep going; the next page is waiting."
+                                               "feedbackIncorrect":  "Not quite. The correct answer is Pandoyocan. Keep going; the next page is waiting.",
+                                               "feedbackCorrectAudioAsset":  "assets/voiceover/level_01/level1_q1_correct.mp3",
+                                               "feedbackIncorrectAudioAsset":  "assets/voiceover/level_01/level1_q1_incorrect.mp3"
                                            },
                                            {
                                                "id":  "level1_q2",
                                                "prompt":  "What does “Pandoyocan” mean?",
+                                               "promptAudioAsset":  "assets/voiceover/level_01/level1_q2_prompt.mp3",
                                                "choices":  [
                                                                {
                                                                    "id":  "a",
@@ -89,11 +93,14 @@
                                                            ],
                                                "correctChoiceId":  "a",
                                                "feedbackCorrect":  "That\u0027s right! Colony of bees is correct. Well remembered.",
-                                               "feedbackIncorrect":  "Not quite. The correct answer is Colony of bees. Keep going; the next page is waiting."
+                                               "feedbackCorrectAudioAsset":  "assets/voiceover/level_01/level1_q2_correct.mp3",
+                                               "feedbackIncorrect":  "Not quite. The correct answer is Colony of bees. Keep going; the next page is waiting.",
+                                               "feedbackIncorrectAudioAsset":  "assets/voiceover/level_01/level1_q2_incorrect.mp3"
                                            },
                                            {
                                                "id":  "level1_q3",
                                                "prompt":  "In the early 17th century, Villasis was a barrio of which town?",
+                                               "promptAudioAsset":  "assets/voiceover/level_01/level1_q3_prompt.mp3",
                                                "choices":  [
                                                                {
                                                                    "id":  "a",
@@ -114,11 +121,14 @@
                                                            ],
                                                "correctChoiceId":  "c",
                                                "feedbackCorrect":  "That\u0027s right! Malasiqui is correct. Well remembered.",
-                                               "feedbackIncorrect":  "Not quite. The correct answer is Malasiqui. Keep going; the next page is waiting."
+                                               "feedbackCorrectAudioAsset":  "assets/voiceover/level_01/level1_q3_correct.mp3",
+                                               "feedbackIncorrect":  "Not quite. The correct answer is Malasiqui. Keep going; the next page is waiting.",
+                                               "feedbackIncorrectAudioAsset":  "assets/voiceover/level_01/level1_q3_incorrect.mp3"
                                            },
                                            {
                                                "id":  "level1_q4",
                                                "prompt":  "What was the honey produced in Pandoyocan called?",
+                                               "promptAudioAsset":  "assets/voiceover/level_01/level1_q4_prompt.mp3",
                                                "choices":  [
                                                                {
                                                                    "id":  "a",
@@ -139,11 +149,14 @@
                                                            ],
                                                "correctChoiceId":  "b",
                                                "feedbackCorrect":  "That\u0027s right! Allid is correct. Well remembered.",
-                                               "feedbackIncorrect":  "Not quite. The correct answer is Allid. Keep going; the next page is waiting."
+                                               "feedbackCorrectAudioAsset":  "assets/voiceover/level_01/level1_q4_correct.mp3",
+                                               "feedbackIncorrect":  "Not quite. The correct answer is Allid. Keep going; the next page is waiting.",
+                                               "feedbackIncorrectAudioAsset":  "assets/voiceover/level_01/level1_q4_incorrect.mp3"
                                            },
                                            {
                                                "id":  "level1_q5",
                                                "prompt":  "What was the gold dust found along the Agno River called?",
+                                               "promptAudioAsset":  "assets/voiceover/level_01/level1_q5_prompt.mp3",
                                                "choices":  [
                                                                {
                                                                    "id":  "a",
@@ -164,12 +177,14 @@
                                                            ],
                                                "correctChoiceId":  "c",
                                                "feedbackCorrect":  "That\u0027s right! Mocmoc is correct. Well remembered.",
-                                               "feedbackIncorrect":  "Not quite. The correct answer is Mocmoc. Keep going; the next page is waiting."
+                                               "feedbackCorrectAudioAsset":  "assets/voiceover/level_01/level1_q5_correct.mp3",
+                                               "feedbackIncorrect":  "Not quite. The correct answer is Mocmoc. Keep going; the next page is waiting.",
+                                               "feedbackIncorrectAudioAsset":  "assets/voiceover/level_01/level1_q5_incorrect.mp3"
                                            }
                                        ],
                          "transition":  {
                                             "text":  "Well done. Now let us discover how Pandoyocan became a town.",
-                                            "speak":  true
+                                            "audioAsset":  "assets/voiceover/level_01/level_1_transition_01.mp3"
                                         }
                      },
                      {
@@ -178,25 +193,26 @@
                          "narration":  [
                                            {
                                                "text":  "The friars of Malasiqui encouraged the settlers of Pandoyocan to gather into a pueblo, or town.",
-                                               "speak":  true
+                                               "audioAsset":  "assets/voiceover/level_02/level_2_narration_01.mp3"
                                            },
                                            {
                                                "text":  "Fr. Fernando Sta. Maria, together with local leaders known as the principales, petitioned for the settlement to become a pueblo.",
-                                               "speak":  true
+                                               "audioAsset":  "assets/voiceover/level_02/level_2_narration_02.mp3"
                                            },
                                            {
                                                "text":  "According to the town’s history, Bishop Miguel Espelita granted the authority to establish Pandoyocan as a town on October 18, 1759.",
-                                               "speak":  true
+                                               "audioAsset":  "assets/voiceover/level_02/level_2_narration_03.mp3"
                                            },
                                            {
                                                "text":  "The first election of town officials followed on May 13, 1760. In 1763, the religious order accepted the convent at Pandoyocan.",
-                                               "speak":  true
+                                               "audioAsset":  "assets/voiceover/level_02/level_2_narration_04.mp3"
                                            }
                                        ],
                          "questions":  [
                                            {
                                                "id":  "level2_q1",
                                                "prompt":  "Who petitioned for Pandoyocan to become a pueblo?",
+                                               "promptAudioAsset":  "assets/voiceover/level_02/level2_q1_prompt.mp3",
                                                "choices":  [
                                                                {
                                                                    "id":  "a",
@@ -217,11 +233,14 @@
                                                            ],
                                                "correctChoiceId":  "b",
                                                "feedbackCorrect":  "That\u0027s right! Fr. Fernando Sta. Maria is correct. Well remembered.",
-                                               "feedbackIncorrect":  "Not quite. The correct answer is Fr. Fernando Sta. Maria. Keep going; the next page is waiting."
+                                               "feedbackCorrectAudioAsset":  "assets/voiceover/level_02/level2_q1_correct.mp3",
+                                               "feedbackIncorrect":  "Not quite. The correct answer is Fr. Fernando Sta. Maria. Keep going; the next page is waiting.",
+                                               "feedbackIncorrectAudioAsset":  "assets/voiceover/level_02/level2_q1_incorrect.mp3"
                                            },
                                            {
                                                "id":  "level2_q2",
                                                "prompt":  "When was authority granted to establish Pandoyocan as a town?",
+                                               "promptAudioAsset":  "assets/voiceover/level_02/level2_q2_prompt.mp3",
                                                "choices":  [
                                                                {
                                                                    "id":  "a",
@@ -242,11 +261,14 @@
                                                            ],
                                                "correctChoiceId":  "a",
                                                "feedbackCorrect":  "That\u0027s right! October 18, 1759 is correct. Well remembered.",
-                                               "feedbackIncorrect":  "Not quite. The correct answer is October 18, 1759. Keep going; the next page is waiting."
+                                               "feedbackCorrectAudioAsset":  "assets/voiceover/level_02/level2_q2_correct.mp3",
+                                               "feedbackIncorrect":  "Not quite. The correct answer is October 18, 1759. Keep going; the next page is waiting.",
+                                               "feedbackIncorrectAudioAsset":  "assets/voiceover/level_02/level2_q2_incorrect.mp3"
                                            },
                                            {
                                                "id":  "level2_q3",
                                                "prompt":  "Who granted that authority, according to the town’s history?",
+                                               "promptAudioAsset":  "assets/voiceover/level_02/level2_q3_prompt.mp3",
                                                "choices":  [
                                                                {
                                                                    "id":  "a",
@@ -267,11 +289,14 @@
                                                            ],
                                                "correctChoiceId":  "c",
                                                "feedbackCorrect":  "That\u0027s right! Bishop Miguel Espelita is correct. Well remembered.",
-                                               "feedbackIncorrect":  "Not quite. The correct answer is Bishop Miguel Espelita. Keep going; the next page is waiting."
+                                               "feedbackCorrectAudioAsset":  "assets/voiceover/level_02/level2_q3_correct.mp3",
+                                               "feedbackIncorrect":  "Not quite. The correct answer is Bishop Miguel Espelita. Keep going; the next page is waiting.",
+                                               "feedbackIncorrectAudioAsset":  "assets/voiceover/level_02/level2_q3_incorrect.mp3"
                                            },
                                            {
                                                "id":  "level2_q4",
                                                "prompt":  "When was the first election of town officials held?",
+                                               "promptAudioAsset":  "assets/voiceover/level_02/level2_q4_prompt.mp3",
                                                "choices":  [
                                                                {
                                                                    "id":  "a",
@@ -292,11 +317,14 @@
                                                            ],
                                                "correctChoiceId":  "b",
                                                "feedbackCorrect":  "That\u0027s right! May 13, 1760 is correct. Well remembered.",
-                                               "feedbackIncorrect":  "Not quite. The correct answer is May 13, 1760. Keep going; the next page is waiting."
+                                               "feedbackCorrectAudioAsset":  "assets/voiceover/level_02/level2_q4_correct.mp3",
+                                               "feedbackIncorrect":  "Not quite. The correct answer is May 13, 1760. Keep going; the next page is waiting.",
+                                               "feedbackIncorrectAudioAsset":  "assets/voiceover/level_02/level2_q4_incorrect.mp3"
                                            },
                                            {
                                                "id":  "level2_q5",
                                                "prompt":  "In what year was the convent at Pandoyocan accepted by the religious order?",
+                                               "promptAudioAsset":  "assets/voiceover/level_02/level2_q5_prompt.mp3",
                                                "choices":  [
                                                                {
                                                                    "id":  "a",
@@ -317,12 +345,14 @@
                                                            ],
                                                "correctChoiceId":  "c",
                                                "feedbackCorrect":  "That\u0027s right! 1763 is correct. Well remembered.",
-                                               "feedbackIncorrect":  "Not quite. The correct answer is 1763. Keep going; the next page is waiting."
+                                               "feedbackCorrectAudioAsset":  "assets/voiceover/level_02/level2_q5_correct.mp3",
+                                               "feedbackIncorrect":  "Not quite. The correct answer is 1763. Keep going; the next page is waiting.",
+                                               "feedbackIncorrectAudioAsset":  "assets/voiceover/level_02/level2_q5_incorrect.mp3"
                                            }
                                        ],
                          "transition":  {
                                             "text":  "The town had begun, but its early years were not peaceful. Let us turn the page.",
-                                            "speak":  true
+                                            "audioAsset":  "assets/voiceover/level_02/level_2_transition_01.mp3"
                                         }
                      },
                      {
@@ -331,25 +361,26 @@
                          "narration":  [
                                            {
                                                "text":  "During the Palaris Revolt, Pandoyocan’s recorded population dwindled to 150 tributes, and its administration was ordered abolished.",
-                                               "speak":  true
+                                               "audioAsset":  "assets/voiceover/level_03/level_3_narration_01.mp3"
                                            },
                                            {
                                                "text":  "The revolt was led by Pantaleon Perez, also known as Juan de la Cruz Palaris. Villasis’s history also describes a later uprising in 1782, connected with forced labor without pay. Afterward, the settlement became almost deserted and was again made a barrio under Malasiqui.",
-                                               "speak":  true
+                                               "audioAsset":  "assets/voiceover/level_03/level_3_narration_02.mp3"
                                            },
                                            {
                                                "text":  "Residents later sought the town’s restoration. On June 22, 1804, a royal decree was published for Pandoyocan’s reconstitution.",
-                                               "speak":  true
+                                               "audioAsset":  "assets/voiceover/level_03/level_3_narration_03.mp3"
                                            },
                                            {
                                                "text":  "On March 2, 1807, Governor Felgueras amended the decree and gave the town the name Villasis.",
-                                               "speak":  true
+                                               "audioAsset":  "assets/voiceover/level_03/level_3_narration_04.mp3"
                                            }
                                        ],
                          "questions":  [
                                            {
                                                "id":  "level3_q1",
                                                "prompt":  "To how many tributes did Pandoyocan dwindle during the Palaris Revolt, according to the town’s history?",
+                                               "promptAudioAsset":  "assets/voiceover/level_03/level3_q1_prompt.mp3",
                                                "choices":  [
                                                                {
                                                                    "id":  "a",
@@ -370,11 +401,14 @@
                                                            ],
                                                "correctChoiceId":  "c",
                                                "feedbackCorrect":  "That\u0027s right! 150 is correct. Well remembered.",
-                                               "feedbackIncorrect":  "Not quite. The correct answer is 150. Keep going; the next page is waiting."
+                                               "feedbackCorrectAudioAsset":  "assets/voiceover/level_03/level3_q1_correct.mp3",
+                                               "feedbackIncorrect":  "Not quite. The correct answer is 150. Keep going; the next page is waiting.",
+                                               "feedbackIncorrectAudioAsset":  "assets/voiceover/level_03/level3_q1_incorrect.mp3"
                                            },
                                            {
                                                "id":  "level3_q2",
                                                "prompt":  "Who led the Palaris Revolt?",
+                                               "promptAudioAsset":  "assets/voiceover/level_03/level3_q2_prompt.mp3",
                                                "choices":  [
                                                                {
                                                                    "id":  "a",
@@ -395,11 +429,14 @@
                                                            ],
                                                "correctChoiceId":  "b",
                                                "feedbackCorrect":  "That\u0027s right! Pantaleon Perez is correct. Well remembered.",
-                                               "feedbackIncorrect":  "Not quite. The correct answer is Pantaleon Perez. Keep going; the next page is waiting."
+                                               "feedbackCorrectAudioAsset":  "assets/voiceover/level_03/level3_q2_correct.mp3",
+                                               "feedbackIncorrect":  "Not quite. The correct answer is Pantaleon Perez. Keep going; the next page is waiting.",
+                                               "feedbackIncorrectAudioAsset":  "assets/voiceover/level_03/level3_q2_incorrect.mp3"
                                            },
                                            {
                                                "id":  "level3_q3",
                                                "prompt":  "What cause does the town’s history associate with the later uprising?",
+                                               "promptAudioAsset":  "assets/voiceover/level_03/level3_q3_prompt.mp3",
                                                "choices":  [
                                                                {
                                                                    "id":  "a",
@@ -420,11 +457,14 @@
                                                            ],
                                                "correctChoiceId":  "b",
                                                "feedbackCorrect":  "That\u0027s right! Forced labor without pay is correct. Well remembered.",
-                                               "feedbackIncorrect":  "Not quite. The correct answer is Forced labor without pay. Keep going; the next page is waiting."
+                                               "feedbackCorrectAudioAsset":  "assets/voiceover/level_03/level3_q3_correct.mp3",
+                                               "feedbackIncorrect":  "Not quite. The correct answer is Forced labor without pay. Keep going; the next page is waiting.",
+                                               "feedbackIncorrectAudioAsset":  "assets/voiceover/level_03/level3_q3_incorrect.mp3"
                                            },
                                            {
                                                "id":  "level3_q4",
                                                "prompt":  "When was the decree for Pandoyocan’s reconstitution published?",
+                                               "promptAudioAsset":  "assets/voiceover/level_03/level3_q4_prompt.mp3",
                                                "choices":  [
                                                                {
                                                                    "id":  "a",
@@ -445,11 +485,14 @@
                                                            ],
                                                "correctChoiceId":  "c",
                                                "feedbackCorrect":  "That\u0027s right! June 22, 1804 is correct. Well remembered.",
-                                               "feedbackIncorrect":  "Not quite. The correct answer is June 22, 1804. Keep going; the next page is waiting."
+                                               "feedbackCorrectAudioAsset":  "assets/voiceover/level_03/level3_q4_correct.mp3",
+                                               "feedbackIncorrect":  "Not quite. The correct answer is June 22, 1804. Keep going; the next page is waiting.",
+                                               "feedbackIncorrectAudioAsset":  "assets/voiceover/level_03/level3_q4_incorrect.mp3"
                                            },
                                            {
                                                "id":  "level3_q5",
                                                "prompt":  "When was the decree amended to name the town Villasis?",
+                                               "promptAudioAsset":  "assets/voiceover/level_03/level3_q5_prompt.mp3",
                                                "choices":  [
                                                                {
                                                                    "id":  "a",
@@ -470,12 +513,14 @@
                                                            ],
                                                "correctChoiceId":  "c",
                                                "feedbackCorrect":  "That\u0027s right! March 2, 1807 is correct. Well remembered.",
-                                               "feedbackIncorrect":  "Not quite. The correct answer is March 2, 1807. Keep going; the next page is waiting."
+                                               "feedbackCorrectAudioAsset":  "assets/voiceover/level_03/level3_q5_correct.mp3",
+                                               "feedbackIncorrect":  "Not quite. The correct answer is March 2, 1807. Keep going; the next page is waiting.",
+                                               "feedbackIncorrectAudioAsset":  "assets/voiceover/level_03/level3_q5_incorrect.mp3"
                                            }
                                        ],
                          "transition":  {
                                             "text":  "Now you know how the town received its name. Next, let us learn about its church and fiesta.",
-                                            "speak":  true
+                                            "audioAsset":  "assets/voiceover/level_03/level_3_transition_01.mp3"
                                         }
                      },
                      {
@@ -484,21 +529,22 @@
                          "narration":  [
                                            {
                                                "text":  "The convent at Pandoyocan was accepted by the religious order in 1763.",
-                                               "speak":  true
+                                               "audioAsset":  "assets/voiceover/level_04/level_4_narration_01.mp3"
                                            },
                                            {
                                                "text":  "Today, the town’s parish church is called Saint Anthony the Abbot Parish Church, after Villasis’s patron saint, Saint Anthony the Abbot.",
-                                               "speak":  true
+                                               "audioAsset":  "assets/voiceover/level_04/level_4_narration_02.mp3"
                                            },
                                            {
                                                "text":  "Every January, the town celebrates its fiesta in his honor. The celebration also includes the Talong Festival, which features eggplant.",
-                                               "speak":  true
+                                               "audioAsset":  "assets/voiceover/level_04/level_4_narration_03.mp3"
                                            }
                                        ],
                          "questions":  [
                                            {
                                                "id":  "level4_q1",
                                                "prompt":  "Who is the patron saint of Villasis?",
+                                               "promptAudioAsset":  "assets/voiceover/level_04/level4_q1_prompt.mp3",
                                                "choices":  [
                                                                {
                                                                    "id":  "a",
@@ -519,11 +565,14 @@
                                                            ],
                                                "correctChoiceId":  "b",
                                                "feedbackCorrect":  "That\u0027s right! Saint Anthony the Abbot is correct. Well remembered.",
-                                               "feedbackIncorrect":  "Not quite. The correct answer is Saint Anthony the Abbot. Keep going; the next page is waiting."
+                                               "feedbackCorrectAudioAsset":  "assets/voiceover/level_04/level4_q1_correct.mp3",
+                                               "feedbackIncorrect":  "Not quite. The correct answer is Saint Anthony the Abbot. Keep going; the next page is waiting.",
+                                               "feedbackIncorrectAudioAsset":  "assets/voiceover/level_04/level4_q1_incorrect.mp3"
                                            },
                                            {
                                                "id":  "level4_q2",
                                                "prompt":  "In what year was the convent at Pandoyocan accepted by the religious order?",
+                                               "promptAudioAsset":  "assets/voiceover/level_04/level4_q2_prompt.mp3",
                                                "choices":  [
                                                                {
                                                                    "id":  "a",
@@ -544,11 +593,14 @@
                                                            ],
                                                "correctChoiceId":  "c",
                                                "feedbackCorrect":  "That\u0027s right! 1763 is correct. Well remembered.",
-                                               "feedbackIncorrect":  "Not quite. The correct answer is 1763. Keep going; the next page is waiting."
+                                               "feedbackCorrectAudioAsset":  "assets/voiceover/level_04/level4_q2_correct.mp3",
+                                               "feedbackIncorrect":  "Not quite. The correct answer is 1763. Keep going; the next page is waiting.",
+                                               "feedbackIncorrectAudioAsset":  "assets/voiceover/level_04/level4_q2_incorrect.mp3"
                                            },
                                            {
                                                "id":  "level4_q3",
                                                "prompt":  "In what month does Villasis celebrate its town fiesta?",
+                                               "promptAudioAsset":  "assets/voiceover/level_04/level4_q3_prompt.mp3",
                                                "choices":  [
                                                                {
                                                                    "id":  "a",
@@ -569,11 +621,14 @@
                                                            ],
                                                "correctChoiceId":  "b",
                                                "feedbackCorrect":  "That\u0027s right! January is correct. Well remembered.",
-                                               "feedbackIncorrect":  "Not quite. The correct answer is January. Keep going; the next page is waiting."
+                                               "feedbackCorrectAudioAsset":  "assets/voiceover/level_04/level4_q3_correct.mp3",
+                                               "feedbackIncorrect":  "Not quite. The correct answer is January. Keep going; the next page is waiting.",
+                                               "feedbackIncorrectAudioAsset":  "assets/voiceover/level_04/level4_q3_incorrect.mp3"
                                            },
                                            {
                                                "id":  "level4_q4",
                                                "prompt":  "The Talong Festival celebrates which vegetable?",
+                                               "promptAudioAsset":  "assets/voiceover/level_04/level4_q4_prompt.mp3",
                                                "choices":  [
                                                                {
                                                                    "id":  "a",
@@ -594,11 +649,14 @@
                                                            ],
                                                "correctChoiceId":  "b",
                                                "feedbackCorrect":  "That\u0027s right! Eggplant is correct. Well remembered.",
-                                               "feedbackIncorrect":  "Not quite. The correct answer is Eggplant. Keep going; the next page is waiting."
+                                               "feedbackCorrectAudioAsset":  "assets/voiceover/level_04/level4_q4_correct.mp3",
+                                               "feedbackIncorrect":  "Not quite. The correct answer is Eggplant. Keep going; the next page is waiting.",
+                                               "feedbackIncorrectAudioAsset":  "assets/voiceover/level_04/level4_q4_incorrect.mp3"
                                            },
                                            {
                                                "id":  "level4_q5",
                                                "prompt":  "What is the name of the parish church in Villasis?",
+                                               "promptAudioAsset":  "assets/voiceover/level_04/level4_q5_prompt.mp3",
                                                "choices":  [
                                                                {
                                                                    "id":  "a",
@@ -619,12 +677,14 @@
                                                            ],
                                                "correctChoiceId":  "a",
                                                "feedbackCorrect":  "That\u0027s right! Saint Anthony the Abbot Parish Church is correct. Well remembered.",
-                                               "feedbackIncorrect":  "Not quite. The correct answer is Saint Anthony the Abbot Parish Church. Keep going; the next page is waiting."
+                                               "feedbackCorrectAudioAsset":  "assets/voiceover/level_04/level4_q5_correct.mp3",
+                                               "feedbackIncorrect":  "Not quite. The correct answer is Saint Anthony the Abbot Parish Church. Keep going; the next page is waiting.",
+                                               "feedbackIncorrectAudioAsset":  "assets/voiceover/level_04/level4_q5_incorrect.mp3"
                                            }
                                        ],
                          "transition":  {
                                             "text":  "Good. Now let me tell you about a time when the town faced war.",
-                                            "speak":  true
+                                            "audioAsset":  "assets/voiceover/level_04/level_4_transition_01.mp3"
                                         }
                      },
                      {
@@ -633,21 +693,22 @@
                          "narration":  [
                                            {
                                                "text":  "In December 1941, Japanese forces landed at Lingayen Gulf as the U.S. Army withdrew southward.",
-                                               "speak":  true
+                                               "audioAsset":  "assets/voiceover/level_05/level_5_narration_01.mp3"
                                            },
                                            {
                                                "text":  "The Villasis Bridge over the Agno River was slated for demolition. But on the evening of December 25, 1941, Japanese forces entered Villasis before the bridge could be destroyed. The town was not defended.",
-                                               "speak":  true
+                                               "audioAsset":  "assets/voiceover/level_05/level_5_narration_02.mp3"
                                            },
                                            {
                                                "text":  "On January 19, 1945, the U.S. Army liberated Villasis. The bridge was damaged in two places, so a pontoon bridge was set up to its west.",
-                                               "speak":  true
+                                               "audioAsset":  "assets/voiceover/level_05/level_5_narration_03.mp3"
                                            }
                                        ],
                          "questions":  [
                                            {
                                                "id":  "level5_q1",
                                                "prompt":  "In what year did Japanese forces enter Villasis?",
+                                               "promptAudioAsset":  "assets/voiceover/level_05/level5_q1_prompt.mp3",
                                                "choices":  [
                                                                {
                                                                    "id":  "a",
@@ -668,11 +729,14 @@
                                                            ],
                                                "correctChoiceId":  "a",
                                                "feedbackCorrect":  "That\u0027s right! 1941 is correct. Well remembered.",
-                                               "feedbackIncorrect":  "Not quite. The correct answer is 1941. Keep going; the next page is waiting."
+                                               "feedbackCorrectAudioAsset":  "assets/voiceover/level_05/level5_q1_correct.mp3",
+                                               "feedbackIncorrect":  "Not quite. The correct answer is 1941. Keep going; the next page is waiting.",
+                                               "feedbackIncorrectAudioAsset":  "assets/voiceover/level_05/level5_q1_incorrect.mp3"
                                            },
                                            {
                                                "id":  "level5_q2",
                                                "prompt":  "On what date did Japanese forces enter Villasis?",
+                                               "promptAudioAsset":  "assets/voiceover/level_05/level5_q2_prompt.mp3",
                                                "choices":  [
                                                                {
                                                                    "id":  "a",
@@ -693,11 +757,14 @@
                                                            ],
                                                "correctChoiceId":  "b",
                                                "feedbackCorrect":  "That\u0027s right! December 25, 1941 is correct. Well remembered.",
-                                               "feedbackIncorrect":  "Not quite. The correct answer is December 25, 1941. Keep going; the next page is waiting."
+                                               "feedbackCorrectAudioAsset":  "assets/voiceover/level_05/level5_q2_correct.mp3",
+                                               "feedbackIncorrect":  "Not quite. The correct answer is December 25, 1941. Keep going; the next page is waiting.",
+                                               "feedbackIncorrectAudioAsset":  "assets/voiceover/level_05/level5_q2_incorrect.mp3"
                                            },
                                            {
                                                "id":  "level5_q3",
                                                "prompt":  "On what date was Villasis liberated by the U.S. Army?",
+                                               "promptAudioAsset":  "assets/voiceover/level_05/level5_q3_prompt.mp3",
                                                "choices":  [
                                                                {
                                                                    "id":  "a",
@@ -718,11 +785,14 @@
                                                            ],
                                                "correctChoiceId":  "c",
                                                "feedbackCorrect":  "That\u0027s right! January 19, 1945 is correct. Well remembered.",
-                                               "feedbackIncorrect":  "Not quite. The correct answer is January 19, 1945. Keep going; the next page is waiting."
+                                               "feedbackCorrectAudioAsset":  "assets/voiceover/level_05/level5_q3_correct.mp3",
+                                               "feedbackIncorrect":  "Not quite. The correct answer is January 19, 1945. Keep going; the next page is waiting.",
+                                               "feedbackIncorrectAudioAsset":  "assets/voiceover/level_05/level5_q3_incorrect.mp3"
                                            },
                                            {
                                                "id":  "level5_q4",
                                                "prompt":  "What structure was slated for demolition before Japanese forces arrived?",
+                                               "promptAudioAsset":  "assets/voiceover/level_05/level5_q4_prompt.mp3",
                                                "choices":  [
                                                                {
                                                                    "id":  "a",
@@ -743,11 +813,14 @@
                                                            ],
                                                "correctChoiceId":  "c",
                                                "feedbackCorrect":  "That\u0027s right! The Villasis Bridge is correct. Well remembered.",
-                                               "feedbackIncorrect":  "Not quite. The correct answer is The Villasis Bridge. Keep going; the next page is waiting."
+                                               "feedbackCorrectAudioAsset":  "assets/voiceover/level_05/level5_q4_correct.mp3",
+                                               "feedbackIncorrect":  "Not quite. The correct answer is The Villasis Bridge. Keep going; the next page is waiting.",
+                                               "feedbackIncorrectAudioAsset":  "assets/voiceover/level_05/level5_q4_incorrect.mp3"
                                            },
                                            {
                                                "id":  "level5_q5",
                                                "prompt":  "What type of bridge was set up to the west after liberation?",
+                                               "promptAudioAsset":  "assets/voiceover/level_05/level5_q5_prompt.mp3",
                                                "choices":  [
                                                                {
                                                                    "id":  "a",
@@ -768,12 +841,14 @@
                                                            ],
                                                "correctChoiceId":  "c",
                                                "feedbackCorrect":  "That\u0027s right! Pontoon bridge is correct. Well remembered.",
-                                               "feedbackIncorrect":  "Not quite. The correct answer is Pontoon bridge. Keep going; the next page is waiting."
+                                               "feedbackCorrectAudioAsset":  "assets/voiceover/level_05/level5_q5_correct.mp3",
+                                               "feedbackIncorrect":  "Not quite. The correct answer is Pontoon bridge. Keep going; the next page is waiting.",
+                                               "feedbackIncorrectAudioAsset":  "assets/voiceover/level_05/level5_q5_incorrect.mp3"
                                            }
                                        ],
                          "transition":  {
                                             "text":  "You know about the war now. There is another story worth telling: the story of the land that sustained the town.",
-                                            "speak":  true
+                                            "audioAsset":  "assets/voiceover/level_05/level_5_transition_01.mp3"
                                         }
                      },
                      {
@@ -782,25 +857,26 @@
                          "narration":  [
                                            {
                                                "text":  "The banks of the Agno River yielded gold dust. Nearby, the forests supplied timber.",
-                                               "speak":  true
+                                               "audioAsset":  "assets/voiceover/level_06/level_6_narration_01.mp3"
                                            },
                                            {
                                                "text":  "According to the town’s history, timber from the area was used to construct a vessel of the Spanish navy at Lingayen.",
-                                               "speak":  true
+                                               "audioAsset":  "assets/voiceover/level_06/level_6_narration_02.mp3"
                                            },
                                            {
                                                "text":  "The thick forest of old Pandoyocan was also a nesting ground for bees. Villasis is known for crops including rice, corn, and tobacco.",
-                                               "speak":  true
+                                               "audioAsset":  "assets/voiceover/level_06/level_6_narration_03.mp3"
                                            },
                                            {
                                                "text":  "Along the Malasiqui boundary, there are hilly barangays that the town’s history describes as having potential for resort development.",
-                                               "speak":  true
+                                               "audioAsset":  "assets/voiceover/level_06/level_6_narration_04.mp3"
                                            }
                                        ],
                          "questions":  [
                                            {
                                                "id":  "level6_q1",
                                                "prompt":  "What river’s banks yielded gold dust?",
+                                               "promptAudioAsset":  "assets/voiceover/level_06/level6_q1_prompt.mp3",
                                                "choices":  [
                                                                {
                                                                    "id":  "a",
@@ -821,11 +897,14 @@
                                                            ],
                                                "correctChoiceId":  "b",
                                                "feedbackCorrect":  "That\u0027s right! Agno River is correct. Well remembered.",
-                                               "feedbackIncorrect":  "Not quite. The correct answer is Agno River. Keep going; the next page is waiting."
+                                               "feedbackCorrectAudioAsset":  "assets/voiceover/level_06/level6_q1_correct.mp3",
+                                               "feedbackIncorrect":  "Not quite. The correct answer is Agno River. Keep going; the next page is waiting.",
+                                               "feedbackIncorrectAudioAsset":  "assets/voiceover/level_06/level6_q1_incorrect.mp3"
                                            },
                                            {
                                                "id":  "level6_q2",
                                                "prompt":  "What was constructed at Lingayen using timber from the area?",
+                                               "promptAudioAsset":  "assets/voiceover/level_06/level6_q2_prompt.mp3",
                                                "choices":  [
                                                                {
                                                                    "id":  "a",
@@ -846,11 +925,14 @@
                                                            ],
                                                "correctChoiceId":  "b",
                                                "feedbackCorrect":  "That\u0027s right! A vessel of the Spanish navy is correct. Well remembered.",
-                                               "feedbackIncorrect":  "Not quite. The correct answer is A vessel of the Spanish navy. Keep going; the next page is waiting."
+                                               "feedbackCorrectAudioAsset":  "assets/voiceover/level_06/level6_q2_correct.mp3",
+                                               "feedbackIncorrect":  "Not quite. The correct answer is A vessel of the Spanish navy. Keep going; the next page is waiting.",
+                                               "feedbackIncorrectAudioAsset":  "assets/voiceover/level_06/level6_q2_incorrect.mp3"
                                            },
                                            {
                                                "id":  "level6_q3",
                                                "prompt":  "Besides rice and corn, what other crop is Villasis known for?",
+                                               "promptAudioAsset":  "assets/voiceover/level_06/level6_q3_prompt.mp3",
                                                "choices":  [
                                                                {
                                                                    "id":  "a",
@@ -871,11 +953,14 @@
                                                            ],
                                                "correctChoiceId":  "b",
                                                "feedbackCorrect":  "That\u0027s right! Tobacco is correct. Well remembered.",
-                                               "feedbackIncorrect":  "Not quite. The correct answer is Tobacco. Keep going; the next page is waiting."
+                                               "feedbackCorrectAudioAsset":  "assets/voiceover/level_06/level6_q3_correct.mp3",
+                                               "feedbackIncorrect":  "Not quite. The correct answer is Tobacco. Keep going; the next page is waiting.",
+                                               "feedbackIncorrectAudioAsset":  "assets/voiceover/level_06/level6_q3_incorrect.mp3"
                                            },
                                            {
                                                "id":  "level6_q4",
                                                "prompt":  "Where are the hilly barangays described as having potential for resort development?",
+                                               "promptAudioAsset":  "assets/voiceover/level_06/level6_q4_prompt.mp3",
                                                "choices":  [
                                                                {
                                                                    "id":  "a",
@@ -896,11 +981,14 @@
                                                            ],
                                                "correctChoiceId":  "b",
                                                "feedbackCorrect":  "That\u0027s right! Along the Malasiqui boundary is correct. Well remembered.",
-                                               "feedbackIncorrect":  "Not quite. The correct answer is Along the Malasiqui boundary. Keep going; the next page is waiting."
+                                               "feedbackCorrectAudioAsset":  "assets/voiceover/level_06/level6_q4_correct.mp3",
+                                               "feedbackIncorrect":  "Not quite. The correct answer is Along the Malasiqui boundary. Keep going; the next page is waiting.",
+                                               "feedbackIncorrectAudioAsset":  "assets/voiceover/level_06/level6_q4_incorrect.mp3"
                                            },
                                            {
                                                "id":  "level6_q5",
                                                "prompt":  "What was the thick forest of Pandoyocan a nesting ground for?",
+                                               "promptAudioAsset":  "assets/voiceover/level_06/level6_q5_prompt.mp3",
                                                "choices":  [
                                                                {
                                                                    "id":  "a",
@@ -921,12 +1009,14 @@
                                                            ],
                                                "correctChoiceId":  "b",
                                                "feedbackCorrect":  "That\u0027s right! Bees is correct. Well remembered.",
-                                               "feedbackIncorrect":  "Not quite. The correct answer is Bees. Keep going; the next page is waiting."
+                                               "feedbackCorrectAudioAsset":  "assets/voiceover/level_06/level6_q5_correct.mp3",
+                                               "feedbackIncorrect":  "Not quite. The correct answer is Bees. Keep going; the next page is waiting.",
+                                               "feedbackIncorrectAudioAsset":  "assets/voiceover/level_06/level6_q5_incorrect.mp3"
                                            }
                                        ],
                          "transition":  {
                                             "text":  "You have learned well. Now let us turn to the harvest.",
-                                            "speak":  true
+                                            "audioAsset":  "assets/voiceover/level_06/level_6_transition_01.mp3"
                                         }
                      },
                      {
@@ -935,21 +1025,22 @@
                          "narration":  [
                                            {
                                                "text":  "Villasis is known as the Vegetable Bowl of Pangasinan. Its crops include rice, corn, and tobacco, and its vegetables are a source of pride too.",
-                                               "speak":  true
+                                               "audioAsset":  "assets/voiceover/level_07/level_7_narration_01.mp3"
                                            },
                                            {
                                                "text":  "Take eggplant, or talong. The town celebrates it at the Talong Festival.",
-                                               "speak":  true
+                                               "audioAsset":  "assets/voiceover/level_07/level_7_narration_02.mp3"
                                            },
                                            {
                                                "text":  "Villasis has 21 barangays. They have taken part in festival activities, including a large pinakbet cooking event.",
-                                               "speak":  true
+                                               "audioAsset":  "assets/voiceover/level_07/level_7_narration_03.mp3"
                                            }
                                        ],
                          "questions":  [
                                            {
                                                "id":  "level7_q1",
                                                "prompt":  "Which crops were named in the story?",
+                                               "promptAudioAsset":  "assets/voiceover/level_07/level7_q1_prompt.mp3",
                                                "choices":  [
                                                                {
                                                                    "id":  "a",
@@ -970,11 +1061,14 @@
                                                            ],
                                                "correctChoiceId":  "b",
                                                "feedbackCorrect":  "That\u0027s right! Rice, corn, and tobacco is correct. Well remembered.",
-                                               "feedbackIncorrect":  "Not quite. The correct answer is Rice, corn, and tobacco. Keep going; the next page is waiting."
+                                               "feedbackCorrectAudioAsset":  "assets/voiceover/level_07/level7_q1_correct.mp3",
+                                               "feedbackIncorrect":  "Not quite. The correct answer is Rice, corn, and tobacco. Keep going; the next page is waiting.",
+                                               "feedbackIncorrectAudioAsset":  "assets/voiceover/level_07/level7_q1_incorrect.mp3"
                                            },
                                            {
                                                "id":  "level7_q2",
                                                "prompt":  "What festival celebrates Villasis’s vegetable harvest?",
+                                               "promptAudioAsset":  "assets/voiceover/level_07/level7_q2_prompt.mp3",
                                                "choices":  [
                                                                {
                                                                    "id":  "a",
@@ -995,11 +1089,14 @@
                                                            ],
                                                "correctChoiceId":  "b",
                                                "feedbackCorrect":  "That\u0027s right! Talong Festival is correct. Well remembered.",
-                                               "feedbackIncorrect":  "Not quite. The correct answer is Talong Festival. Keep going; the next page is waiting."
+                                               "feedbackCorrectAudioAsset":  "assets/voiceover/level_07/level7_q2_correct.mp3",
+                                               "feedbackIncorrect":  "Not quite. The correct answer is Talong Festival. Keep going; the next page is waiting.",
+                                               "feedbackIncorrectAudioAsset":  "assets/voiceover/level_07/level7_q2_incorrect.mp3"
                                            },
                                            {
                                                "id":  "level7_q3",
                                                "prompt":  "What is Villasis known as because of its vegetable production?",
+                                               "promptAudioAsset":  "assets/voiceover/level_07/level7_q3_prompt.mp3",
                                                "choices":  [
                                                                {
                                                                    "id":  "a",
@@ -1020,11 +1117,14 @@
                                                            ],
                                                "correctChoiceId":  "b",
                                                "feedbackCorrect":  "That\u0027s right! Vegetable Bowl of Pangasinan is correct. Well remembered.",
-                                               "feedbackIncorrect":  "Not quite. The correct answer is Vegetable Bowl of Pangasinan. Keep going; the next page is waiting."
+                                               "feedbackCorrectAudioAsset":  "assets/voiceover/level_07/level7_q3_correct.mp3",
+                                               "feedbackIncorrect":  "Not quite. The correct answer is Vegetable Bowl of Pangasinan. Keep going; the next page is waiting.",
+                                               "feedbackIncorrectAudioAsset":  "assets/voiceover/level_07/level7_q3_incorrect.mp3"
                                            },
                                            {
                                                "id":  "level7_q4",
                                                "prompt":  "How many barangays does Villasis have?",
+                                               "promptAudioAsset":  "assets/voiceover/level_07/level7_q4_prompt.mp3",
                                                "choices":  [
                                                                {
                                                                    "id":  "a",
@@ -1045,11 +1145,14 @@
                                                            ],
                                                "correctChoiceId":  "c",
                                                "feedbackCorrect":  "That\u0027s right! 21 is correct. Well remembered.",
-                                               "feedbackIncorrect":  "Not quite. The correct answer is 21. Keep going; the next page is waiting."
+                                               "feedbackCorrectAudioAsset":  "assets/voiceover/level_07/level7_q4_correct.mp3",
+                                               "feedbackIncorrect":  "Not quite. The correct answer is 21. Keep going; the next page is waiting.",
+                                               "feedbackIncorrectAudioAsset":  "assets/voiceover/level_07/level7_q4_incorrect.mp3"
                                            },
                                            {
                                                "id":  "level7_q5",
                                                "prompt":  "Which vegetable does the Talong Festival celebrate?",
+                                               "promptAudioAsset":  "assets/voiceover/level_07/level7_q5_prompt.mp3",
                                                "choices":  [
                                                                {
                                                                    "id":  "a",
@@ -1070,12 +1173,14 @@
                                                            ],
                                                "correctChoiceId":  "c",
                                                "feedbackCorrect":  "That\u0027s right! Eggplant is correct. Well remembered.",
-                                               "feedbackIncorrect":  "Not quite. The correct answer is Eggplant. Keep going; the next page is waiting."
+                                               "feedbackCorrectAudioAsset":  "assets/voiceover/level_07/level7_q5_correct.mp3",
+                                               "feedbackIncorrect":  "Not quite. The correct answer is Eggplant. Keep going; the next page is waiting.",
+                                               "feedbackIncorrectAudioAsset":  "assets/voiceover/level_07/level7_q5_incorrect.mp3"
                                            }
                                        ],
                          "transition":  {
                                             "text":  "Good! Let us learn more about the festival—and the dish cooked in those large pots.",
-                                            "speak":  true
+                                            "audioAsset":  "assets/voiceover/level_07/level_7_transition_01.mp3"
                                         }
                      },
                      {
@@ -1084,21 +1189,22 @@
                          "narration":  [
                                            {
                                                "text":  "The first Talong Festival was held in 2006 to celebrate and promote Villasis’s eggplant and other vegetables.",
-                                               "speak":  true
+                                               "audioAsset":  "assets/voiceover/level_08/level_8_narration_01.mp3"
                                            },
                                            {
                                                "text":  "It takes place in January, during the town fiesta.",
-                                               "speak":  true
+                                               "audioAsset":  "assets/voiceover/level_08/level_8_narration_02.mp3"
                                            },
                                            {
                                                "text":  "One festival activity is Pinakbet sa Kawa. A kawa is a wide cooking pot, and pinakbet is a vegetable dish. The town’s 21 barangays have participated in the cooking event.",
-                                               "speak":  true
+                                               "audioAsset":  "assets/voiceover/level_08/level_8_narration_03.mp3"
                                            }
                                        ],
                          "questions":  [
                                            {
                                                "id":  "level8_q1",
                                                "prompt":  "In what year was the first Talong Festival held?",
+                                               "promptAudioAsset":  "assets/voiceover/level_08/level8_q1_prompt.mp3",
                                                "choices":  [
                                                                {
                                                                    "id":  "a",
@@ -1119,11 +1225,14 @@
                                                            ],
                                                "correctChoiceId":  "b",
                                                "feedbackCorrect":  "That\u0027s right! 2006 is correct. Well remembered.",
-                                               "feedbackIncorrect":  "Not quite. The correct answer is 2006. Keep going; the next page is waiting."
+                                               "feedbackCorrectAudioAsset":  "assets/voiceover/level_08/level8_q1_correct.mp3",
+                                               "feedbackIncorrect":  "Not quite. The correct answer is 2006. Keep going; the next page is waiting.",
+                                               "feedbackIncorrectAudioAsset":  "assets/voiceover/level_08/level8_q1_incorrect.mp3"
                                            },
                                            {
                                                "id":  "level8_q2",
                                                "prompt":  "What is the large-scale cooking event called?",
+                                               "promptAudioAsset":  "assets/voiceover/level_08/level8_q2_prompt.mp3",
                                                "choices":  [
                                                                {
                                                                    "id":  "a",
@@ -1144,11 +1253,14 @@
                                                            ],
                                                "correctChoiceId":  "b",
                                                "feedbackCorrect":  "That\u0027s right! Pinakbet sa Kawa is correct. Well remembered.",
-                                               "feedbackIncorrect":  "Not quite. The correct answer is Pinakbet sa Kawa. Keep going; the next page is waiting."
+                                               "feedbackCorrectAudioAsset":  "assets/voiceover/level_08/level8_q2_correct.mp3",
+                                               "feedbackIncorrect":  "Not quite. The correct answer is Pinakbet sa Kawa. Keep going; the next page is waiting.",
+                                               "feedbackIncorrectAudioAsset":  "assets/voiceover/level_08/level8_q2_incorrect.mp3"
                                            },
                                            {
                                                "id":  "level8_q3",
                                                "prompt":  "What dish is prepared during Pinakbet sa Kawa?",
+                                               "promptAudioAsset":  "assets/voiceover/level_08/level8_q3_prompt.mp3",
                                                "choices":  [
                                                                {
                                                                    "id":  "a",
@@ -1169,11 +1281,14 @@
                                                            ],
                                                "correctChoiceId":  "b",
                                                "feedbackCorrect":  "That\u0027s right! Pinakbet is correct. Well remembered.",
-                                               "feedbackIncorrect":  "Not quite. The correct answer is Pinakbet. Keep going; the next page is waiting."
+                                               "feedbackCorrectAudioAsset":  "assets/voiceover/level_08/level8_q3_correct.mp3",
+                                               "feedbackIncorrect":  "Not quite. The correct answer is Pinakbet. Keep going; the next page is waiting.",
+                                               "feedbackIncorrectAudioAsset":  "assets/voiceover/level_08/level8_q3_incorrect.mp3"
                                            },
                                            {
                                                "id":  "level8_q4",
                                                "prompt":  "In what month is the Talong Festival held?",
+                                               "promptAudioAsset":  "assets/voiceover/level_08/level8_q4_prompt.mp3",
                                                "choices":  [
                                                                {
                                                                    "id":  "a",
@@ -1194,11 +1309,14 @@
                                                            ],
                                                "correctChoiceId":  "b",
                                                "feedbackCorrect":  "That\u0027s right! January is correct. Well remembered.",
-                                               "feedbackIncorrect":  "Not quite. The correct answer is January. Keep going; the next page is waiting."
+                                               "feedbackCorrectAudioAsset":  "assets/voiceover/level_08/level8_q4_correct.mp3",
+                                               "feedbackIncorrect":  "Not quite. The correct answer is January. Keep going; the next page is waiting.",
+                                               "feedbackIncorrectAudioAsset":  "assets/voiceover/level_08/level8_q4_incorrect.mp3"
                                            },
                                            {
                                                "id":  "level8_q5",
                                                "prompt":  "What is a kawa?",
+                                               "promptAudioAsset":  "assets/voiceover/level_08/level8_q5_prompt.mp3",
                                                "choices":  [
                                                                {
                                                                    "id":  "a",
@@ -1219,12 +1337,14 @@
                                                            ],
                                                "correctChoiceId":  "a",
                                                "feedbackCorrect":  "That\u0027s right! A wide cooking pot is correct. Well remembered.",
-                                               "feedbackIncorrect":  "Not quite. The correct answer is A wide cooking pot. Keep going; the next page is waiting."
+                                               "feedbackCorrectAudioAsset":  "assets/voiceover/level_08/level8_q5_correct.mp3",
+                                               "feedbackIncorrect":  "Not quite. The correct answer is A wide cooking pot. Keep going; the next page is waiting.",
+                                               "feedbackIncorrectAudioAsset":  "assets/voiceover/level_08/level8_q5_incorrect.mp3"
                                            }
                                        ],
                          "transition":  {
                                             "text":  "Now that you know what goes into the pot, let us see where the harvest goes.",
-                                            "speak":  true
+                                            "audioAsset":  "assets/voiceover/level_08/level_8_transition_01.mp3"
                                         }
                      },
                      {
@@ -1233,21 +1353,22 @@
                          "narration":  [
                                            {
                                                "text":  "Villasis vegetables pass through the Villasis Vegetable Trading Post, commonly called the Bagsakan.",
-                                               "speak":  true
+                                               "audioAsset":  "assets/voiceover/level_09/level_9_narration_01.mp3"
                                            },
                                            {
                                                "text":  "Eggplant, tomatoes, ampalaya, and okra are among the vegetables associated with the town’s harvest. Villasis supplies markets beyond the town, including markets in Metro Manila.",
-                                               "speak":  true
+                                               "audioAsset":  "assets/voiceover/level_09/level_9_narration_02.mp3"
                                            },
                                            {
                                                "text":  "And it takes a community to keep a town lively. According to the 2020 census, Villasis had a population of 65,047.",
-                                               "speak":  true
+                                               "audioAsset":  "assets/voiceover/level_09/level_9_narration_03.mp3"
                                            }
                                        ],
                          "questions":  [
                                            {
                                                "id":  "level9_q1",
                                                "prompt":  "What is the wholesale vegetable market commonly called?",
+                                               "promptAudioAsset":  "assets/voiceover/level_09/level9_q1_prompt.mp3",
                                                "choices":  [
                                                                {
                                                                    "id":  "a",
@@ -1268,11 +1389,14 @@
                                                            ],
                                                "correctChoiceId":  "b",
                                                "feedbackCorrect":  "That\u0027s right! Bagsakan is correct. Well remembered.",
-                                               "feedbackIncorrect":  "Not quite. The correct answer is Bagsakan. Keep going; the next page is waiting."
+                                               "feedbackCorrectAudioAsset":  "assets/voiceover/level_09/level9_q1_correct.mp3",
+                                               "feedbackIncorrect":  "Not quite. The correct answer is Bagsakan. Keep going; the next page is waiting.",
+                                               "feedbackIncorrectAudioAsset":  "assets/voiceover/level_09/level9_q1_incorrect.mp3"
                                            },
                                            {
                                                "id":  "level9_q2",
                                                "prompt":  "Which vegetable was named as part of Villasis’s harvest?",
+                                               "promptAudioAsset":  "assets/voiceover/level_09/level9_q2_prompt.mp3",
                                                "choices":  [
                                                                {
                                                                    "id":  "a",
@@ -1293,11 +1417,14 @@
                                                            ],
                                                "correctChoiceId":  "a",
                                                "feedbackCorrect":  "That\u0027s right! Eggplant is correct. Well remembered.",
-                                               "feedbackIncorrect":  "Not quite. The correct answer is Eggplant. Keep going; the next page is waiting."
+                                               "feedbackCorrectAudioAsset":  "assets/voiceover/level_09/level9_q2_correct.mp3",
+                                               "feedbackIncorrect":  "Not quite. The correct answer is Eggplant. Keep going; the next page is waiting.",
+                                               "feedbackIncorrectAudioAsset":  "assets/voiceover/level_09/level9_q2_incorrect.mp3"
                                            },
                                            {
                                                "id":  "level9_q3",
                                                "prompt":  "Which other vegetable was named in the story?",
+                                               "promptAudioAsset":  "assets/voiceover/level_09/level9_q3_prompt.mp3",
                                                "choices":  [
                                                                {
                                                                    "id":  "a",
@@ -1318,11 +1445,14 @@
                                                            ],
                                                "correctChoiceId":  "b",
                                                "feedbackCorrect":  "That\u0027s right! Ampalaya is correct. Well remembered.",
-                                               "feedbackIncorrect":  "Not quite. The correct answer is Ampalaya. Keep going; the next page is waiting."
+                                               "feedbackCorrectAudioAsset":  "assets/voiceover/level_09/level9_q3_correct.mp3",
+                                               "feedbackIncorrect":  "Not quite. The correct answer is Ampalaya. Keep going; the next page is waiting.",
+                                               "feedbackIncorrectAudioAsset":  "assets/voiceover/level_09/level9_q3_incorrect.mp3"
                                            },
                                            {
                                                "id":  "level9_q4",
                                                "prompt":  "Which markets does Villasis supply with its vegetables?",
+                                               "promptAudioAsset":  "assets/voiceover/level_09/level9_q4_prompt.mp3",
                                                "choices":  [
                                                                {
                                                                    "id":  "a",
@@ -1343,11 +1473,14 @@
                                                            ],
                                                "correctChoiceId":  "c",
                                                "feedbackCorrect":  "That\u0027s right! Metro Manila markets is correct. Well remembered.",
-                                               "feedbackIncorrect":  "Not quite. The correct answer is Metro Manila markets. Keep going; the next page is waiting."
+                                               "feedbackCorrectAudioAsset":  "assets/voiceover/level_09/level9_q4_correct.mp3",
+                                               "feedbackIncorrect":  "Not quite. The correct answer is Metro Manila markets. Keep going; the next page is waiting.",
+                                               "feedbackIncorrectAudioAsset":  "assets/voiceover/level_09/level9_q4_incorrect.mp3"
                                            },
                                            {
                                                "id":  "level9_q5",
                                                "prompt":  "What was the population of Villasis according to the 2020 census?",
+                                               "promptAudioAsset":  "assets/voiceover/level_09/level9_q5_prompt.mp3",
                                                "choices":  [
                                                                {
                                                                    "id":  "a",
@@ -1368,12 +1501,14 @@
                                                            ],
                                                "correctChoiceId":  "c",
                                                "feedbackCorrect":  "That\u0027s right! 65,047 is correct. Well remembered.",
-                                               "feedbackIncorrect":  "Not quite. The correct answer is 65,047. Keep going; the next page is waiting."
+                                               "feedbackCorrectAudioAsset":  "assets/voiceover/level_09/level9_q5_correct.mp3",
+                                               "feedbackIncorrect":  "Not quite. The correct answer is 65,047. Keep going; the next page is waiting.",
+                                               "feedbackIncorrectAudioAsset":  "assets/voiceover/level_09/level9_q5_incorrect.mp3"
                                            }
                                        ],
                          "transition":  {
                                             "text":  "Now you know how the harvest reaches the market. Let us look at the town as a whole.",
-                                            "speak":  true
+                                            "audioAsset":  "assets/voiceover/level_09/level_9_transition_01.mp3"
                                         }
                      },
                      {
@@ -1382,21 +1517,22 @@
                          "narration":  [
                                            {
                                                "text":  "Today, the Municipality of Villasis is a community with room to grow. It covers 75.83 square kilometers and belongs to Pangasinan’s 5th congressional district.",
-                                               "speak":  true
+                                               "audioAsset":  "assets/voiceover/level_10/level_10_narration_01.mp3"
                                            },
                                            {
                                                "text":  "The Manila North Road, also known as MacArthur Highway along this route, runs through the town. Agriculture remains important, with rice, corn, and tobacco among its crops.",
-                                               "speak":  true
+                                               "audioAsset":  "assets/voiceover/level_10/level_10_narration_02.mp3"
                                            },
                                            {
                                                "text":  "It is a long way from 1759, when Pandoyocan received authority to become a town.",
-                                               "speak":  true
+                                               "audioAsset":  "assets/voiceover/level_10/level_10_narration_03.mp3"
                                            }
                                        ],
                          "questions":  [
                                            {
                                                "id":  "level10_q1",
                                                "prompt":  "What is the land area of Villasis?",
+                                               "promptAudioAsset":  "assets/voiceover/level_10/level10_q1_prompt.mp3",
                                                "choices":  [
                                                                {
                                                                    "id":  "a",
@@ -1417,11 +1553,14 @@
                                                            ],
                                                "correctChoiceId":  "c",
                                                "feedbackCorrect":  "That\u0027s right! 75.83 square kilometers is correct. Well remembered.",
-                                               "feedbackIncorrect":  "Not quite. The correct answer is 75.83 square kilometers. Keep going; the next page is waiting."
+                                               "feedbackCorrectAudioAsset":  "assets/voiceover/level_10/level10_q1_correct.mp3",
+                                               "feedbackIncorrect":  "Not quite. The correct answer is 75.83 square kilometers. Keep going; the next page is waiting.",
+                                               "feedbackIncorrectAudioAsset":  "assets/voiceover/level_10/level10_q1_incorrect.mp3"
                                            },
                                            {
                                                "id":  "level10_q2",
                                                "prompt":  "Which congressional district does Villasis belong to?",
+                                               "promptAudioAsset":  "assets/voiceover/level_10/level10_q2_prompt.mp3",
                                                "choices":  [
                                                                {
                                                                    "id":  "a",
@@ -1442,11 +1581,14 @@
                                                            ],
                                                "correctChoiceId":  "c",
                                                "feedbackCorrect":  "That\u0027s right! 5th District is correct. Well remembered.",
-                                               "feedbackIncorrect":  "Not quite. The correct answer is 5th District. Keep going; the next page is waiting."
+                                               "feedbackCorrectAudioAsset":  "assets/voiceover/level_10/level10_q2_correct.mp3",
+                                               "feedbackIncorrect":  "Not quite. The correct answer is 5th District. Keep going; the next page is waiting.",
+                                               "feedbackIncorrectAudioAsset":  "assets/voiceover/level_10/level10_q2_incorrect.mp3"
                                            },
                                            {
                                                "id":  "level10_q3",
                                                "prompt":  "What is another name for the Manila North Road along this route?",
+                                               "promptAudioAsset":  "assets/voiceover/level_10/level10_q3_prompt.mp3",
                                                "choices":  [
                                                                {
                                                                    "id":  "a",
@@ -1467,11 +1609,14 @@
                                                            ],
                                                "correctChoiceId":  "b",
                                                "feedbackCorrect":  "That\u0027s right! MacArthur Highway is correct. Well remembered.",
-                                               "feedbackIncorrect":  "Not quite. The correct answer is MacArthur Highway. Keep going; the next page is waiting."
+                                               "feedbackCorrectAudioAsset":  "assets/voiceover/level_10/level10_q3_correct.mp3",
+                                               "feedbackIncorrect":  "Not quite. The correct answer is MacArthur Highway. Keep going; the next page is waiting.",
+                                               "feedbackIncorrectAudioAsset":  "assets/voiceover/level_10/level10_q3_incorrect.mp3"
                                            },
                                            {
                                                "id":  "level10_q4",
                                                "prompt":  "Which crops were named in the story?",
+                                               "promptAudioAsset":  "assets/voiceover/level_10/level10_q4_prompt.mp3",
                                                "choices":  [
                                                                {
                                                                    "id":  "a",
@@ -1492,11 +1637,14 @@
                                                            ],
                                                "correctChoiceId":  "b",
                                                "feedbackCorrect":  "That\u0027s right! Rice, corn, and tobacco is correct. Well remembered.",
-                                               "feedbackIncorrect":  "Not quite. The correct answer is Rice, corn, and tobacco. Keep going; the next page is waiting."
+                                               "feedbackCorrectAudioAsset":  "assets/voiceover/level_10/level10_q4_correct.mp3",
+                                               "feedbackIncorrect":  "Not quite. The correct answer is Rice, corn, and tobacco. Keep going; the next page is waiting.",
+                                               "feedbackIncorrectAudioAsset":  "assets/voiceover/level_10/level10_q4_incorrect.mp3"
                                            },
                                            {
                                                "id":  "level10_q5",
                                                "prompt":  "In what year was Pandoyocan granted authority to become a town?",
+                                               "promptAudioAsset":  "assets/voiceover/level_10/level10_q5_prompt.mp3",
                                                "choices":  [
                                                                {
                                                                    "id":  "a",
@@ -1517,12 +1665,14 @@
                                                            ],
                                                "correctChoiceId":  "b",
                                                "feedbackCorrect":  "That\u0027s right! 1759 is correct. Well remembered.",
-                                               "feedbackIncorrect":  "Not quite. The correct answer is 1759. Keep going; the next page is waiting."
+                                               "feedbackCorrectAudioAsset":  "assets/voiceover/level_10/level10_q5_correct.mp3",
+                                               "feedbackIncorrect":  "Not quite. The correct answer is 1759. Keep going; the next page is waiting.",
+                                               "feedbackIncorrectAudioAsset":  "assets/voiceover/level_10/level10_q5_incorrect.mp3"
                                            }
                                        ],
                          "transition":  {
                                             "text":  "Before the final test, let us return to the beginning: the bees, the forest, and the town’s restoration.",
-                                            "speak":  true
+                                            "audioAsset":  "assets/voiceover/level_10/level_10_transition_01.mp3"
                                         }
                      },
                      {
@@ -1531,21 +1681,22 @@
                          "narration":  [
                                            {
                                                "text":  "Pandoyocan’s thick forest was a nesting ground for bees. Their honey attracted settlers, and people used beeswax for cloth weaving. The forest also provided timber.",
-                                               "speak":  true
+                                               "audioAsset":  "assets/voiceover/level_11/level_11_narration_01.mp3"
                                            },
                                            {
                                                "text":  "A decree for Pandoyocan’s reconstitution was published in 1804. Later, Governor Felgueras amended the decree and renamed the town Villasis in 1807.",
-                                               "speak":  true
+                                               "audioAsset":  "assets/voiceover/level_11/level_11_narration_02.mp3"
                                            },
                                            {
                                                "text":  "The name changed, but the memory of Pandoyocan remained.",
-                                               "speak":  true
+                                               "audioAsset":  "assets/voiceover/level_11/level_11_narration_03.mp3"
                                            }
                                        ],
                          "questions":  [
                                            {
                                                "id":  "level11_q1",
                                                "prompt":  "What was the forest of Pandoyocan a nesting ground for?",
+                                               "promptAudioAsset":  "assets/voiceover/level_11/level11_q1_prompt.mp3",
                                                "choices":  [
                                                                {
                                                                    "id":  "a",
@@ -1566,11 +1717,14 @@
                                                            ],
                                                "correctChoiceId":  "b",
                                                "feedbackCorrect":  "That\u0027s right! Bees is correct. Well remembered.",
-                                               "feedbackIncorrect":  "Not quite. The correct answer is Bees. Keep going; the next page is waiting."
+                                               "feedbackCorrectAudioAsset":  "assets/voiceover/level_11/level11_q1_correct.mp3",
+                                               "feedbackIncorrect":  "Not quite. The correct answer is Bees. Keep going; the next page is waiting.",
+                                               "feedbackIncorrectAudioAsset":  "assets/voiceover/level_11/level11_q1_incorrect.mp3"
                                            },
                                            {
                                                "id":  "level11_q2",
                                                "prompt":  "What was beeswax traditionally used for in Pandoyocan?",
+                                               "promptAudioAsset":  "assets/voiceover/level_11/level11_q2_prompt.mp3",
                                                "choices":  [
                                                                {
                                                                    "id":  "a",
@@ -1591,11 +1745,14 @@
                                                            ],
                                                "correctChoiceId":  "b",
                                                "feedbackCorrect":  "That\u0027s right! Cloth weaving is correct. Well remembered.",
-                                               "feedbackIncorrect":  "Not quite. The correct answer is Cloth weaving. Keep going; the next page is waiting."
+                                               "feedbackCorrectAudioAsset":  "assets/voiceover/level_11/level11_q2_correct.mp3",
+                                               "feedbackIncorrect":  "Not quite. The correct answer is Cloth weaving. Keep going; the next page is waiting.",
+                                               "feedbackIncorrectAudioAsset":  "assets/voiceover/level_11/level11_q2_incorrect.mp3"
                                            },
                                            {
                                                "id":  "level11_q3",
                                                "prompt":  "Which bee product attracted settlers to Pandoyocan?",
+                                               "promptAudioAsset":  "assets/voiceover/level_11/level11_q3_prompt.mp3",
                                                "choices":  [
                                                                {
                                                                    "id":  "a",
@@ -1616,11 +1773,14 @@
                                                            ],
                                                "correctChoiceId":  "a",
                                                "feedbackCorrect":  "That\u0027s right! Honey is correct. Well remembered.",
-                                               "feedbackIncorrect":  "Not quite. The correct answer is Honey. Keep going; the next page is waiting."
+                                               "feedbackCorrectAudioAsset":  "assets/voiceover/level_11/level11_q3_correct.mp3",
+                                               "feedbackIncorrect":  "Not quite. The correct answer is Honey. Keep going; the next page is waiting.",
+                                               "feedbackIncorrectAudioAsset":  "assets/voiceover/level_11/level11_q3_incorrect.mp3"
                                            },
                                            {
                                                "id":  "level11_q4",
                                                "prompt":  "What did the forest provide besides bee products?",
+                                               "promptAudioAsset":  "assets/voiceover/level_11/level11_q4_prompt.mp3",
                                                "choices":  [
                                                                {
                                                                    "id":  "a",
@@ -1641,11 +1801,14 @@
                                                            ],
                                                "correctChoiceId":  "a",
                                                "feedbackCorrect":  "That\u0027s right! Timber is correct. Well remembered.",
-                                               "feedbackIncorrect":  "Not quite. The correct answer is Timber. Keep going; the next page is waiting."
+                                               "feedbackCorrectAudioAsset":  "assets/voiceover/level_11/level11_q4_correct.mp3",
+                                               "feedbackIncorrect":  "Not quite. The correct answer is Timber. Keep going; the next page is waiting.",
+                                               "feedbackIncorrectAudioAsset":  "assets/voiceover/level_11/level11_q4_incorrect.mp3"
                                            },
                                            {
                                                "id":  "level11_q5",
                                                "prompt":  "Who amended the decree to rename the town Villasis?",
+                                               "promptAudioAsset":  "assets/voiceover/level_11/level11_q5_prompt.mp3",
                                                "choices":  [
                                                                {
                                                                    "id":  "a",
@@ -1666,12 +1829,14 @@
                                                            ],
                                                "correctChoiceId":  "b",
                                                "feedbackCorrect":  "That\u0027s right! Governor Felgueras is correct. Well remembered.",
-                                               "feedbackIncorrect":  "Not quite. The correct answer is Governor Felgueras. Keep going; the next page is waiting."
+                                               "feedbackCorrectAudioAsset":  "assets/voiceover/level_11/level11_q5_correct.mp3",
+                                               "feedbackIncorrect":  "Not quite. The correct answer is Governor Felgueras. Keep going; the next page is waiting.",
+                                               "feedbackIncorrectAudioAsset":  "assets/voiceover/level_11/level11_q5_incorrect.mp3"
                                            }
                                        ],
                          "transition":  {
                                             "text":  "One more level. The final one. Let us see what you remember.",
-                                            "speak":  true
+                                            "audioAsset":  "assets/voiceover/level_11/level_11_transition_01.mp3"
                                         }
                      },
                      {
@@ -1680,21 +1845,22 @@
                          "narration":  [
                                            {
                                                "text":  "We began with Pandoyocan, the colony of bees. In 1807, the town received the name Villasis. Today, its complete name is the Municipality of Villasis.",
-                                               "speak":  true
+                                               "audioAsset":  "assets/voiceover/level_12/level_12_narration_01.mp3"
                                            },
                                            {
                                                "text":  "We also learned about its patron saint, Saint Anthony the Abbot, and the Talong Festival, a celebration of the town known as the Vegetable Bowl of Pangasinan.",
-                                               "speak":  true
+                                               "audioAsset":  "assets/voiceover/level_12/level_12_narration_02.mp3"
                                            },
                                            {
                                                "text":  "Now for the final test.",
-                                               "speak":  true
+                                               "audioAsset":  "assets/voiceover/level_12/level_12_narration_03.mp3"
                                            }
                                        ],
                          "questions":  [
                                            {
                                                "id":  "level12_q1",
                                                "prompt":  "What is the complete name of the municipality?",
+                                               "promptAudioAsset":  "assets/voiceover/level_12/level12_q1_prompt.mp3",
                                                "choices":  [
                                                                {
                                                                    "id":  "a",
@@ -1715,11 +1881,14 @@
                                                            ],
                                                "correctChoiceId":  "c",
                                                "feedbackCorrect":  "That\u0027s right! Municipality of Villasis is correct. Well remembered.",
-                                               "feedbackIncorrect":  "Not quite. The correct answer is Municipality of Villasis. Keep going; the next page is waiting."
+                                               "feedbackCorrectAudioAsset":  "assets/voiceover/level_12/level12_q1_correct.mp3",
+                                               "feedbackIncorrect":  "Not quite. The correct answer is Municipality of Villasis. Keep going; the next page is waiting.",
+                                               "feedbackIncorrectAudioAsset":  "assets/voiceover/level_12/level12_q1_incorrect.mp3"
                                            },
                                            {
                                                "id":  "level12_q2",
                                                "prompt":  "Who is the patron saint of Villasis?",
+                                               "promptAudioAsset":  "assets/voiceover/level_12/level12_q2_prompt.mp3",
                                                "choices":  [
                                                                {
                                                                    "id":  "a",
@@ -1740,11 +1909,14 @@
                                                            ],
                                                "correctChoiceId":  "a",
                                                "feedbackCorrect":  "That\u0027s right! Saint Anthony the Abbot is correct. Well remembered.",
-                                               "feedbackIncorrect":  "Not quite. The correct answer is Saint Anthony the Abbot. Keep going; the next page is waiting."
+                                               "feedbackCorrectAudioAsset":  "assets/voiceover/level_12/level12_q2_correct.mp3",
+                                               "feedbackIncorrect":  "Not quite. The correct answer is Saint Anthony the Abbot. Keep going; the next page is waiting.",
+                                               "feedbackIncorrectAudioAsset":  "assets/voiceover/level_12/level12_q2_incorrect.mp3"
                                            },
                                            {
                                                "id":  "level12_q3",
                                                "prompt":  "What festival celebrates Villasis’s vegetable harvest?",
+                                               "promptAudioAsset":  "assets/voiceover/level_12/level12_q3_prompt.mp3",
                                                "choices":  [
                                                                {
                                                                    "id":  "a",
@@ -1765,11 +1937,14 @@
                                                            ],
                                                "correctChoiceId":  "b",
                                                "feedbackCorrect":  "That\u0027s right! Talong Festival is correct. Well remembered.",
-                                               "feedbackIncorrect":  "Not quite. The correct answer is Talong Festival. Keep going; the next page is waiting."
+                                               "feedbackCorrectAudioAsset":  "assets/voiceover/level_12/level12_q3_correct.mp3",
+                                               "feedbackIncorrect":  "Not quite. The correct answer is Talong Festival. Keep going; the next page is waiting.",
+                                               "feedbackIncorrectAudioAsset":  "assets/voiceover/level_12/level12_q3_incorrect.mp3"
                                            },
                                            {
                                                "id":  "level12_q4",
                                                "prompt":  "In what year was the name “Villasis” officially given?",
+                                               "promptAudioAsset":  "assets/voiceover/level_12/level12_q4_prompt.mp3",
                                                "choices":  [
                                                                {
                                                                    "id":  "a",
@@ -1790,11 +1965,14 @@
                                                            ],
                                                "correctChoiceId":  "d",
                                                "feedbackCorrect":  "That\u0027s right! 1807 is correct. Well remembered.",
-                                               "feedbackIncorrect":  "Not quite. The correct answer is 1807. Keep going; the next page is waiting."
+                                               "feedbackCorrectAudioAsset":  "assets/voiceover/level_12/level12_q4_correct.mp3",
+                                               "feedbackIncorrect":  "Not quite. The correct answer is 1807. Keep going; the next page is waiting.",
+                                               "feedbackIncorrectAudioAsset":  "assets/voiceover/level_12/level12_q4_incorrect.mp3"
                                            },
                                            {
                                                "id":  "level12_q5",
                                                "prompt":  "What was the original name of Villasis?",
+                                               "promptAudioAsset":  "assets/voiceover/level_12/level12_q5_prompt.mp3",
                                                "choices":  [
                                                                {
                                                                    "id":  "a",
@@ -1815,7 +1993,9 @@
                                                            ],
                                                "correctChoiceId":  "b",
                                                "feedbackCorrect":  "That\u0027s right! Pandoyocan is correct. Well remembered.",
-                                               "feedbackIncorrect":  "Not quite. The correct answer is Pandoyocan. Keep going; the next page is waiting."
+                                               "feedbackCorrectAudioAsset":  "assets/voiceover/level_12/level12_q5_correct.mp3",
+                                               "feedbackIncorrect":  "Not quite. The correct answer is Pandoyocan. Keep going; the next page is waiting.",
+                                               "feedbackIncorrectAudioAsset":  "assets/voiceover/level_12/level12_q5_incorrect.mp3"
                                            }
                                        ],
                          "transition":  {
@@ -1826,23 +2006,23 @@
     "completion":  [
                        {
                            "text":  "Sit. You have earned it.",
-                           "speak":  true
+                           "audioAsset":  "assets/voiceover/completion/completion_01.mp3"
                        },
                        {
                            "text":  "You know the story now: the bees, the forest, the pueblo, the revolts, the war, the festival, and the name.",
-                           "speak":  true
+                           "audioAsset":  "assets/voiceover/completion/completion_02.mp3"
                        },
                        {
                            "text":  "History is not just dates. It is people: the farmers, the traders, and the children who ask about the bees.",
-                           "speak":  true
+                           "audioAsset":  "assets/voiceover/completion/completion_03.mp3"
                        },
                        {
                            "text":  "To Villasis: the colony of bees, the Vegetable Bowl of Pangasinan, the town that stayed.",
-                           "speak":  true
+                           "audioAsset":  "assets/voiceover/completion/completion_04.mp3"
                        },
                        {
                            "text":  "Now the library is yours. Come back anytime. The books will be here—and so will I.",
-                           "speak":  true
+                           "audioAsset":  "assets/voiceover/completion/completion_05.mp3"
                        }
                    ],
     "completionQuote":  "The colony of bees. The Vegetable Bowl of Pangasinan. The town that stayed.",

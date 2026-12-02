@@ -5,42 +5,41 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../models/history_quiz_models.dart';
+import '../../models/quiz_result.dart';
 import '../../services/history_progress_service.dart';
 import '../../services/history_quiz_data_service.dart';
 import '../../services/settings_service.dart';
 import '../../services/sound_service.dart';
+import '../../services/story_voiceover_service.dart';
 import '../../services/stats_service.dart';
-import '../../services/story_narration_service.dart';
 import '../../theme/app_tokens.dart';
 import '../../widgets/common/common.dart';
 import 'story_chat_widgets.dart';
-
-final RouteObserver<ModalRoute<dynamic>> historyRouteObserver =
-    RouteObserver<ModalRoute<dynamic>>();
 
 class VillasisHistoryScreen extends StatefulWidget {
   const VillasisHistoryScreen({
     super.key,
     this.assetPath = 'assets/data/villasis_history.json',
-    this.narrationController,
     this.chapterIndex,
+    this.voiceoverService,
   });
 
   static const String routeName = '/villasis-history';
 
   final String assetPath;
-  final StoryNarrationController? narrationController;
   final int? chapterIndex;
+  final StoryVoiceoverService? voiceoverService;
 
   @override
   State<VillasisHistoryScreen> createState() => _VillasisHistoryScreenState();
 }
 
-class _VillasisHistoryScreenState extends State<VillasisHistoryScreen>
-    with WidgetsBindingObserver, RouteAware {
+class _VillasisHistoryScreenState extends State<VillasisHistoryScreen> {
   static const int _livesPerLevel = 3;
 
   final ScrollController _scrollController = ScrollController();
+  late final StoryVoiceoverService _voiceoverService =
+      widget.voiceoverService ?? StoryVoiceoverService();
   final List<_ChatMessage> _messages = <_ChatMessage>[];
   final List<int> _chapterScores = <int>[];
   VillasisHistoryData? _data;
@@ -58,61 +57,32 @@ class _VillasisHistoryScreenState extends State<VillasisHistoryScreen>
   bool _awaitingLevelContinue = false;
   bool _awaitingFinish = false;
   bool _livesWarningShown = false;
+  bool _skippableVoiceover = false;
+  bool _skippingVoiceover = false;
+  bool _preparingPassage = false;
+  bool _skipLevelOutro = false;
   bool? _answerWasCorrect;
   String? _loadError;
   int _pendingGuideMessages = 0;
   Future<void> _guideMessageQueue = Future<void>.value();
+  Completer<void>? _levelOutroComplete;
   QuestionChoice? _selectedChoice;
-  late final StoryNarrationController _narration;
-  StoryPassage? _currentPassage;
-  bool _routeActive = true;
-  bool _appActive = true;
-  ModalRoute<dynamic>? _route;
-
-  bool get _screenActive => _routeActive && _appActive;
   bool get _livesActive =>
       SettingsService.instance.livesEnabled && _chapterIndex > 0;
+  bool get _canAdvance =>
+      !_skippingVoiceover &&
+      !_preparingPassage &&
+      (_pendingGuideMessages == 0 || _skippableVoiceover);
 
   @override
   void initState() {
     super.initState();
-    _narration = widget.narrationController ?? StoryNarrationService();
     SettingsService.instance.addListener(_settingsChanged);
-    WidgetsBinding.instance.addObserver(this);
     _loadStory();
   }
 
   void _settingsChanged() {
-    if (!SettingsService.instance.narrationEnabled) _narration.stop();
     if (mounted) setState(() {});
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    _appActive = state == AppLifecycleState.resumed;
-    if (!_appActive) _narration.stop();
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final ModalRoute<dynamic>? route = ModalRoute.of(context);
-    if (route != _route) {
-      historyRouteObserver.unsubscribe(this);
-      _route = route;
-      if (route != null) historyRouteObserver.subscribe(this, route);
-    }
-  }
-
-  @override
-  void didPushNext() {
-    _routeActive = false;
-    _narration.stop();
-  }
-
-  @override
-  void didPopNext() {
-    _routeActive = true;
   }
 
   Future<void> _loadStory() async {
@@ -135,7 +105,8 @@ class _VillasisHistoryScreenState extends State<VillasisHistoryScreen>
         final int completed = await HistoryProgress.completedChapters(data.id);
         if (selectedChapter < 0 ||
             selectedChapter >= data.chapters.length ||
-            selectedChapter > completed) {
+            (!SettingsService.instance.unlockAllLevels &&
+                selectedChapter > completed)) {
           if (mounted) {
             setState(() {
               _loadError = 'This level is not unlocked yet.';
@@ -216,7 +187,10 @@ class _VillasisHistoryScreenState extends State<VillasisHistoryScreen>
     );
     await _showLivesWarningIfNeeded();
     if (_isNarrationStage) {
-      await _addStoryPassage(chapter.narration[_narrationIndex]);
+      await _addStoryPassage(
+        chapter.narration[_narrationIndex],
+        skippable: true,
+      );
     } else {
       await _askCurrentQuestion();
     }
@@ -227,17 +201,17 @@ class _VillasisHistoryScreenState extends State<VillasisHistoryScreen>
       _isIntroStage = true;
       _introIndex = 0;
     });
-    await _addStoryPassage(_data!.introduction.first);
+    await _addStoryPassage(_data!.introduction.first, skippable: true);
   }
 
   Future<void> _showNextIntro() async {
-    if (!_isIntroStage || _pendingGuideMessages > 0) return;
-    _stopPassage();
+    if (!_isIntroStage || !_canAdvance) return;
+    if (_skippableVoiceover && !await _stopVoiceover()) return;
     HapticFeedback.selectionClick();
     final List<StoryPassage> introduction = _data!.introduction;
     if (_introIndex + 1 < introduction.length) {
       setState(() => _introIndex++);
-      await _addStoryPassage(introduction[_introIndex]);
+      await _addStoryPassage(introduction[_introIndex], skippable: true);
       return;
     }
     setState(() => _isIntroStage = false);
@@ -256,30 +230,45 @@ class _VillasisHistoryScreenState extends State<VillasisHistoryScreen>
       _selectedChoice = null;
       _answerWasCorrect = null;
       _livesRemaining = _livesPerLevel;
+      _preparingPassage = true;
     });
     await _saveProgress();
+    final QuizStats stats = await StatsService.instance.load();
     await _addGuideMessage(
-      'Level ${_chapterIndex + 1}: ${chapter.title}',
+      'Level ${_chapterIndex + 1}: ${chapter.title} (${stats.totalKnowledgePoints.round()} KP)',
       kind: StoryMessageKind.label,
     );
     await _showLivesWarningIfNeeded();
+    if (!mounted) return;
     if (chapter.narration.isEmpty) {
-      setState(() => _isNarrationStage = false);
+      setState(() {
+        _isNarrationStage = false;
+        _preparingPassage = false;
+      });
       await _askCurrentQuestion();
       return;
     }
-    await _addStoryPassage(chapter.narration.first);
+    setState(() => _preparingPassage = false);
+    await _addStoryPassage(chapter.narration.first, skippable: true);
   }
 
   Future<void> _showNextNarration() async {
-    if (!_isNarrationStage || _pendingGuideMessages > 0) return;
-    _stopPassage();
+    if (!_isNarrationStage || !_canAdvance) return;
+    if (_skippableVoiceover && !await _stopVoiceover()) return;
     HapticFeedback.selectionClick();
     final HistoryChapter chapter = _data!.chapters[_chapterIndex];
     if (_narrationIndex + 1 < chapter.narration.length) {
-      setState(() => _narrationIndex++);
+      setState(() {
+        _narrationIndex++;
+        _preparingPassage = true;
+      });
       await _saveProgress();
-      await _addStoryPassage(chapter.narration[_narrationIndex]);
+      if (!mounted) return;
+      setState(() => _preparingPassage = false);
+      await _addStoryPassage(
+        chapter.narration[_narrationIndex],
+        skippable: true,
+      );
       return;
     }
 
@@ -298,7 +287,7 @@ class _VillasisHistoryScreenState extends State<VillasisHistoryScreen>
         _data!.chapters[_chapterIndex].questions[_questionIndex];
     await _addGuideMessage(
       question.prompt,
-      passage: StoryPassage(text: question.prompt, speak: true),
+      audioAsset: question.promptAudioAsset,
     );
     if (mounted) {
       setState(() => _showChoices = true);
@@ -306,25 +295,50 @@ class _VillasisHistoryScreenState extends State<VillasisHistoryScreen>
     }
   }
 
-  Future<void> _addStoryPassage(StoryPassage passage) =>
-      _addGuideMessage(passage.text, passage: passage);
+  Future<void> _addStoryPassage(
+    StoryPassage passage, {
+    bool skippable = false,
+  }) => _addGuideMessage(
+    passage.text,
+    audioAsset: passage.audioAsset,
+    skippable: skippable,
+  );
+
+  Future<bool> _stopVoiceover() async {
+    final Future<void> currentMessage = _guideMessageQueue;
+    setState(() => _skippingVoiceover = true);
+    try {
+      await _voiceoverService.stop();
+      await currentMessage;
+      return mounted;
+    } finally {
+      if (mounted) setState(() => _skippingVoiceover = false);
+    }
+  }
 
   Future<void> _addGuideMessage(
     String text, {
     StoryMessageKind kind = StoryMessageKind.librarian,
-    StoryPassage? passage,
     LibrarianReaction reaction = LibrarianReaction.none,
+    String? audioAsset,
+    bool skippable = false,
   }) async {
     if (!mounted) return;
     setState(() => _pendingGuideMessages++);
     _scrollToLatest();
-    final Future<void> queuedMessage = _guideMessageQueue.then((_) {
-      _displayGuideMessage(
-        text,
-        kind: kind,
-        passage: passage,
-        reaction: reaction,
-      );
+    final Future<void> queuedMessage = _guideMessageQueue.then((_) async {
+      if (!mounted) return;
+      _displayGuideMessage(text, kind: kind, reaction: reaction);
+      if (audioAsset != null) {
+        if (skippable) setState(() => _skippableVoiceover = true);
+        try {
+          await _voiceoverService.play(audioAsset);
+        } finally {
+          if (mounted && skippable) {
+            setState(() => _skippableVoiceover = false);
+          }
+        }
+      }
     });
     _guideMessageQueue = queuedMessage;
     try {
@@ -340,12 +354,10 @@ class _VillasisHistoryScreenState extends State<VillasisHistoryScreen>
   void _displayGuideMessage(
     String text, {
     required StoryMessageKind kind,
-    StoryPassage? passage,
     required LibrarianReaction reaction,
   }) {
     if (!mounted) return;
     setState(() {
-      _currentPassage = passage;
       _messages.add(
         _ChatMessage(
           text: text,
@@ -356,12 +368,6 @@ class _VillasisHistoryScreenState extends State<VillasisHistoryScreen>
         ),
       );
     });
-    if (_screenActive &&
-        passage != null &&
-        passage.speak &&
-        SettingsService.instance.narrationEnabled) {
-      _narration.play(passage.text);
-    }
     _scrollToLatest();
   }
 
@@ -389,7 +395,6 @@ class _VillasisHistoryScreenState extends State<VillasisHistoryScreen>
   Future<void> _submitAnswer() async {
     final QuestionChoice? choice = _selectedChoice;
     if (!_showChoices || choice == null || _answerWasCorrect != null) return;
-    _stopPassage();
     final HistoryQuestion question =
         _data!.chapters[_chapterIndex].questions[_questionIndex];
     final bool isCorrect = choice.id == question.correctChoiceId;
@@ -425,13 +430,15 @@ class _VillasisHistoryScreenState extends State<VillasisHistoryScreen>
     _scrollToLatest();
     await _addGuideMessage(
       feedback,
-      passage: StoryPassage(text: feedback, speak: true),
       reaction: isCorrect
           ? LibrarianReaction.correct
           : LibrarianReaction.incorrect,
+      audioAsset: isCorrect
+          ? question.feedbackCorrectAudioAsset
+          : question.feedbackIncorrectAudioAsset,
+      skippable: !lostLastLife,
     );
     if (lostLastLife && mounted) {
-      _stopPassage();
       await _showLivesDialog(
         title: 'OUT OF HEARTS',
         message:
@@ -533,27 +540,9 @@ class _VillasisHistoryScreenState extends State<VillasisHistoryScreen>
     await _askCurrentQuestion();
   }
 
-  AnswerOptionState _answerStateFor(
-    QuestionChoice choice,
-    HistoryQuestion question,
-  ) {
-    final QuestionChoice? selected = _selectedChoice;
-    if (selected == null) return AnswerOptionState.defaultState;
-    if (choice.id == selected.id) {
-      if (_answerWasCorrect == null) return AnswerOptionState.selected;
-      return _answerWasCorrect == true
-          ? AnswerOptionState.correct
-          : AnswerOptionState.incorrect;
-    }
-    if (_answerWasCorrect == false && choice.id == question.correctChoiceId) {
-      return AnswerOptionState.correct;
-    }
-    return AnswerOptionState.defaultState;
-  }
-
   Future<void> _continueAfterAnswer() async {
-    if (!_awaitingAnswerContinue || _pendingGuideMessages > 0) return;
-    _stopPassage();
+    if (!_awaitingAnswerContinue || !_canAdvance) return;
+    if (_skippableVoiceover && !await _stopVoiceover()) return;
     setState(() {
       _awaitingAnswerContinue = false;
       _showChoices = false;
@@ -575,42 +564,192 @@ class _VillasisHistoryScreenState extends State<VillasisHistoryScreen>
     final HistoryChapter chapter = data.chapters[_chapterIndex];
     await HistoryProgress.completeChapter(data.id, _chapterIndex);
     unawaited(StatsService.instance.recordHistoryChapterComplete());
+    if (!mounted) return;
+    final QuizResult result = QuizResult(
+      mode: QuizMode.story,
+      correct: _chapterScores[_chapterIndex],
+      total: chapter.questions.length,
+    );
+    unawaited(
+      StatsService.instance.recordHistoryChapterKP(result.knowledgePoints),
+    );
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext dialogContext) => PopScope(
+        canPop: false,
+        child: Dialog(
+          backgroundColor: Colors.transparent,
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 24,
+            vertical: 24,
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 400),
+            child: Container(
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF8E9),
+                borderRadius: BorderRadius.circular(26),
+                border: Border.all(color: const Color(0xFFE2C17D), width: 1.5),
+                boxShadow: <BoxShadow>[
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.3),
+                    blurRadius: 28,
+                    offset: const Offset(0, 12),
+                  ),
+                ],
+              ),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    const LibrarianPortrait(
+                      size: 88,
+                      reaction: LibrarianReaction.finale,
+                      glow: true,
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Level ${_chapterIndex + 1} results',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        color: const Color(0xFF684326),
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF4E8D0),
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: const Color(0xFFE2C17D)),
+                      ),
+                      child: Column(
+                        children: <Widget>[
+                          Text(
+                            'Score: ${result.correct} / ${result.total}',
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.headlineSmall
+                                ?.copyWith(
+                                  color: const Color(0xFF684326),
+                                  fontWeight: FontWeight.w800,
+                                ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Accuracy: ${result.accuracyPercent}%',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: Color(0xFF342619)),
+                          ),
+                          const SizedBox(height: 10),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFFF8E9),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: const Color(0xFFE2C17D),
+                              ),
+                            ),
+                            child: Column(
+                              children: <Widget>[
+                                const Text(
+                                  'KNOWLEDGE POINTS',
+                                  style: TextStyle(
+                                    color: Color(0xFF846744),
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 1,
+                                  ),
+                                ),
+                                Text(
+                                  '${result.knowledgePointsLabel} KP',
+                                  textAlign: TextAlign.center,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .displaySmall
+                                      ?.copyWith(
+                                        color: const Color(0xFF684326),
+                                        fontSize: 30,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    StoryWoodButton(
+                      label: 'CONTINUE',
+                      icon: Icons.arrow_forward_rounded,
+                      onPressed: () => Navigator.of(dialogContext).pop(),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    if (!mounted) return;
 
+    final bool canSkipTransition =
+        widget.chapterIndex != null || _chapterIndex < data.chapters.length - 1;
+    final Completer<void> outroComplete = Completer<void>();
+    _levelOutroComplete = outroComplete;
+    _skipLevelOutro = false;
     setState(() {
       _awaitingLevelContinue = true;
       _reactionKey++;
     });
-    if (chapter.transition.isNotEmpty) {
+    try {
       for (final StoryPassage passage in chapter.transition) {
-        await _addStoryPassage(passage);
+        if (_skipLevelOutro || !mounted) return;
+        await _addStoryPassage(passage, skippable: canSkipTransition);
       }
-    }
-    await _addGuideMessage(
-      'LEVEL ${_chapterIndex + 1} COMPLETE',
-      kind: StoryMessageKind.label,
-    );
+      if (_skipLevelOutro || !mounted) return;
+      await _addGuideMessage(
+        'LEVEL ${_chapterIndex + 1} COMPLETE',
+        kind: StoryMessageKind.label,
+      );
 
-    if (_chapterIndex == data.chapters.length - 1 &&
-        widget.chapterIndex == null) {
-      setState(() {
-        _awaitingLevelContinue = false;
-        _awaitingFinish = true;
-      });
-      for (final StoryPassage passage in data.completion) {
-        await _addGuideMessage(
-          passage.text,
-          passage: passage,
-          reaction: LibrarianReaction.finale,
-        );
+      if (mounted &&
+          _chapterIndex == data.chapters.length - 1 &&
+          widget.chapterIndex == null) {
+        setState(() {
+          _awaitingLevelContinue = false;
+          _awaitingFinish = true;
+        });
+        for (final StoryPassage passage in data.completion) {
+          await _addGuideMessage(
+            passage.text,
+            reaction: LibrarianReaction.finale,
+          );
+        }
       }
+    } finally {
+      outroComplete.complete();
     }
   }
 
   Future<void> _continueAfterLevel() async {
-    if (!_awaitingLevelContinue || _pendingGuideMessages > 0) return;
-    _stopPassage();
+    if (!_awaitingLevelContinue || !_canAdvance) return;
+    _skipLevelOutro = true;
+    setState(() => _awaitingLevelContinue = false);
+    if (_skippableVoiceover && !await _stopVoiceover()) return;
+    await _levelOutroComplete?.future;
+    if (!mounted) return;
     if (widget.chapterIndex != null) {
-      if (mounted) Navigator.of(context).pop();
+      Navigator.of(context).pop();
       return;
     }
     if (_chapterIndex + 1 >= _data!.chapters.length) return;
@@ -626,7 +765,6 @@ class _VillasisHistoryScreenState extends State<VillasisHistoryScreen>
 
   Future<void> _finishStory() async {
     if (!_awaitingFinish || _pendingGuideMessages > 0) return;
-    _stopPassage();
     final VillasisHistoryData data = _data!;
     await HistoryProgress.clearResume(data.id);
     await StatsService.instance.recordHistoryQuizComplete();
@@ -639,11 +777,6 @@ class _VillasisHistoryScreenState extends State<VillasisHistoryScreen>
         ),
       ),
     );
-  }
-
-  void _stopPassage() {
-    _currentPassage = null;
-    _narration.stop();
   }
 
   void _scrollToLatest() {
@@ -686,16 +819,17 @@ class _VillasisHistoryScreenState extends State<VillasisHistoryScreen>
       return Column(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          for (final QuestionChoice choice in question.choices) ...<Widget>[
-            AnswerOptionButton(
-              label: choice.text,
-              state: _answerStateFor(choice, question),
-              onTap: _answerWasCorrect == null
-                  ? () => _selectAnswer(choice)
-                  : null,
-            ),
-            const SizedBox(height: 8),
-          ],
+          if (!_awaitingAnswerContinue)
+            for (final QuestionChoice choice in question.choices) ...<Widget>[
+              AnswerOptionButton(
+                label: choice.text,
+                state: choice.id == _selectedChoice?.id
+                    ? AnswerOptionState.selected
+                    : AnswerOptionState.defaultState,
+                onTap: () => _selectAnswer(choice),
+              ),
+              const SizedBox(height: 8),
+            ],
           if (_selectedChoice != null) ...<Widget>[
             const SizedBox(height: 4),
             StoryWoodButton(
@@ -707,11 +841,9 @@ class _VillasisHistoryScreenState extends State<VillasisHistoryScreen>
                   : 'CONTINUE',
               icon: Icons.arrow_forward_rounded,
               soundOnTap: _awaitingAnswerContinue,
-              onPressed: _pendingGuideMessages > 0
-                  ? null
-                  : _awaitingAnswerContinue
-                  ? _continueAfterAnswer
-                  : _submitAnswer,
+              onPressed: _awaitingAnswerContinue
+                  ? (_canAdvance ? _continueAfterAnswer : null)
+                  : (_pendingGuideMessages > 0 ? null : _submitAnswer),
             ),
           ],
         ],
@@ -732,14 +864,14 @@ class _VillasisHistoryScreenState extends State<VillasisHistoryScreen>
       return StoryWoodButton(
         label: lastLevel ? 'FINISH LEVEL' : 'NEXT LEVEL',
         icon: Icons.arrow_forward_rounded,
-        onPressed: _pendingGuideMessages > 0 ? null : _continueAfterLevel,
+        onPressed: _canAdvance ? _continueAfterLevel : null,
       );
     }
     if (_isIntroStage || _isNarrationStage) {
       return StoryWoodButton(
         label: _advanceButtonLabel(),
         icon: Icons.arrow_forward_rounded,
-        onPressed: _pendingGuideMessages > 0
+        onPressed: !_canAdvance
             ? null
             : _isIntroStage
             ? _showNextIntro
@@ -763,11 +895,9 @@ class _VillasisHistoryScreenState extends State<VillasisHistoryScreen>
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    historyRouteObserver.unsubscribe(this);
     SettingsService.instance.removeListener(_settingsChanged);
-    _narration.dispose();
     _scrollController.dispose();
+    unawaited(_voiceoverService.dispose());
     super.dispose();
   }
 
@@ -850,19 +980,6 @@ class _VillasisHistoryScreenState extends State<VillasisHistoryScreen>
                             ),
                           ),
                         ),
-                        IconButton(
-                          tooltip: 'Stop narration',
-                          enableFeedback: false,
-                          onPressed: _narration.isPlaying
-                              ? SoundService.instance.wrapTap(_narration.stop)
-                              : null,
-                          icon: Icon(
-                            _narration.isPlaying
-                                ? Icons.volume_off_rounded
-                                : Icons.volume_up_rounded,
-                            color: Colors.white,
-                          ),
-                        ),
                       ],
                     ),
                   ),
@@ -873,6 +990,7 @@ class _VillasisHistoryScreenState extends State<VillasisHistoryScreen>
                       levelCount: _data!.chapters.length,
                       question: displayQuestion,
                       questionCount: chapter.questions.length,
+                      score: _chapterScores[_chapterIndex],
                       progress: _progress,
                       showLives: _livesActive,
                       livesRemaining: _livesRemaining,
@@ -891,9 +1009,6 @@ class _VillasisHistoryScreenState extends State<VillasisHistoryScreen>
                           text: message.text,
                           kind: message.kind,
                           guideName: message.guideName,
-                          isSpeaking:
-                              index == currentGuideIndex &&
-                              _narration.isPlaying,
                           reaction: index == currentGuideIndex
                               ? message.reaction
                               : LibrarianReaction.none,
@@ -901,51 +1016,6 @@ class _VillasisHistoryScreenState extends State<VillasisHistoryScreen>
                         );
                       },
                     ),
-                  ),
-                  if (_currentPassage?.speak == true)
-                    ListenableBuilder(
-                      listenable: _narration,
-                      builder: (BuildContext context, Widget? child) => Padding(
-                        padding: const EdgeInsets.only(bottom: 6),
-                        child: TextButton.icon(
-                          style: TextButton.styleFrom(
-                            foregroundColor: const Color(0xFFFFE6A6),
-                            enableFeedback: false,
-                          ),
-                          onPressed: !SettingsService.instance.narrationEnabled
-                              ? null
-                              : SoundService.instance.wrapTap(() {
-                                  if (_narration.isPlaying) {
-                                    _narration.stop();
-                                  } else if (_screenActive) {
-                                    _narration.play(_currentPassage!.text);
-                                  }
-                                }),
-                          icon: Icon(
-                            _narration.isPlaying
-                                ? Icons.stop_rounded
-                                : Icons.play_arrow_rounded,
-                          ),
-                          label: Text(
-                            _narration.isPlaying
-                                ? 'Stop narration'
-                                : 'Play narration',
-                          ),
-                        ),
-                      ),
-                    ),
-                  ListenableBuilder(
-                    listenable: _narration,
-                    builder: (BuildContext context, Widget? child) =>
-                        _narration.isUnavailable
-                        ? const Padding(
-                            padding: EdgeInsets.only(bottom: 4),
-                            child: Text(
-                              'Narration is unavailable on this device.',
-                              style: TextStyle(color: Colors.white),
-                            ),
-                          )
-                        : const SizedBox.shrink(),
                   ),
                   if (controls is! SizedBox)
                     Padding(

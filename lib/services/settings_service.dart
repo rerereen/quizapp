@@ -30,25 +30,22 @@ class SettingsService extends ChangeNotifier {
   static const String _kTextSize = 'settings_textSize';
   static const String _kSoundEnabled = 'settings_soundEnabled';
   static const String _kSoundVolume = 'settings_soundVolume';
-  static const String _kNarrationEnabled = 'settings_narrationEnabled';
-  static const String _kNarrationVolume = 'settings_narrationVolume';
   static const String _kLivesEnabled = 'settings_livesEnabled';
+  static const String _kUnlockAllLevels = 'settings_unlockAllLevels';
 
   bool _darkMode = false;
   AppTextSize _textSize = AppTextSize.medium;
   bool _soundEnabled = true;
   double _soundVolume = 0.8;
-  bool _narrationEnabled = true;
-  double _narrationVolume = 0.5;
   bool _livesEnabled = true;
+  bool _unlockAllLevels = false;
 
   bool get darkMode => _darkMode;
   AppTextSize get textSize => _textSize;
   bool get soundEnabled => _soundEnabled;
   double get soundVolume => _soundVolume;
-  bool get narrationEnabled => _narrationEnabled;
-  double get narrationVolume => _narrationVolume;
   bool get livesEnabled => _livesEnabled;
+  bool get unlockAllLevels => _unlockAllLevels;
 
   Future<void> load() async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
@@ -59,12 +56,8 @@ class SettingsService extends ChangeNotifier {
         .values[textSizeIndex.clamp(0, AppTextSize.values.length - 1)];
     _soundEnabled = prefs.getBool(_kSoundEnabled) ?? true;
     _soundVolume = prefs.getDouble(_kSoundVolume) ?? 0.8;
-    _narrationEnabled = prefs.getBool(_kNarrationEnabled) ?? true;
-    _narrationVolume = (prefs.getDouble(_kNarrationVolume) ?? 0.5).clamp(
-      0.0,
-      1.0,
-    );
     _livesEnabled = prefs.getBool(_kLivesEnabled) ?? true;
+    _unlockAllLevels = prefs.getBool(_kUnlockAllLevels) ?? false;
     notifyListeners();
   }
 
@@ -96,25 +89,18 @@ class SettingsService extends ChangeNotifier {
     await prefs.setDouble(_kSoundVolume, value);
   }
 
-  Future<void> setNarrationEnabled(bool value) async {
-    _narrationEnabled = value;
-    notifyListeners();
-    final SharedPreferences prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_kNarrationEnabled, value);
-  }
-
-  Future<void> setNarrationVolume(double value) async {
-    _narrationVolume = value.clamp(0.0, 1.0);
-    notifyListeners();
-    final SharedPreferences prefs = await SharedPreferences.getInstance();
-    await prefs.setDouble(_kNarrationVolume, _narrationVolume);
-  }
-
   Future<void> setLivesEnabled(bool value) async {
     _livesEnabled = value;
     notifyListeners();
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_kLivesEnabled, value);
+  }
+
+  Future<void> setUnlockAllLevels(bool value) async {
+    _unlockAllLevels = value;
+    notifyListeners();
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_kUnlockAllLevels, value);
   }
 
   /// Realigns in-memory state with defaults after a full "Clear App Data" wipe.
@@ -123,9 +109,8 @@ class SettingsService extends ChangeNotifier {
     _textSize = AppTextSize.medium;
     _soundEnabled = true;
     _soundVolume = 0.8;
-    _narrationEnabled = true;
-    _narrationVolume = 0.5;
     _livesEnabled = true;
+    _unlockAllLevels = false;
     notifyListeners();
   }
 }

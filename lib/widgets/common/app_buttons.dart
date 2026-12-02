@@ -28,7 +28,7 @@ class PrimaryButton extends StatelessWidget {
             children: <Widget>[
               Icon(icon, size: 20),
               const SizedBox(width: 8),
-              Text(label),
+              Flexible(child: Text(label, textAlign: TextAlign.center)),
             ],
           );
     final Widget button = ElevatedButton(

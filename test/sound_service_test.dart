@@ -9,32 +9,10 @@ import 'package:quizapp/screens/home/home_screen.dart';
 import 'package:quizapp/screens/settings/settings_screen.dart';
 import 'package:quizapp/services/settings_service.dart';
 import 'package:quizapp/services/sound_service.dart';
-import 'package:quizapp/services/story_narration_service.dart';
 import 'package:quizapp/widgets/common/common.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'story_test_assets.dart';
-
-class FakeNarration extends StoryNarrationController {
-  bool playing = false;
-
-  @override
-  bool get isPlaying => playing;
-  @override
-  bool get isUnavailable => false;
-
-  @override
-  void play(String text) {
-    playing = true;
-    notifyListeners();
-  }
-
-  @override
-  void stop() {
-    playing = false;
-    notifyListeners();
-  }
-}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -61,7 +39,6 @@ void main() {
 
   test('uses available system sounds for existing events', () async {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
-    await SettingsService.instance.setNarrationEnabled(false);
     await SoundService.instance.play(SoundEffect.correctAnswer);
     await SoundService.instance.play(SoundEffect.incorrectAnswer);
     await SoundService.instance.play(SoundEffect.chapterComplete);
@@ -81,34 +58,10 @@ void main() {
     expect(calls.single.arguments, 'SystemSoundType.alert');
   });
 
-  test('sound setting disables playback independently of narration', () async {
-    await SettingsService.instance.setNarrationEnabled(true);
+  test('sound setting disables playback', () async {
     await SettingsService.instance.setSoundEnabled(false);
     await SoundService.instance.play(SoundEffect.incorrectAnswer);
     expect(calls, isEmpty);
-    expect(SettingsService.instance.narrationEnabled, isTrue);
-  });
-
-  testWidgets('narration volume slider saves and restores its value', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(const MaterialApp(home: SettingsScreen()));
-    await tester.scrollUntilVisible(
-      find.text('Narration Volume'),
-      200,
-      scrollable: find.byType(Scrollable).last,
-    );
-    expect(find.text('50%'), findsOneWidget);
-    final Rect slider = tester.getRect(find.byType(Slider));
-    await tester.tapAt(Offset(slider.right - 2, slider.center.dy));
-    await tester.pump();
-    expect(find.text('100%'), findsOneWidget);
-    expect(SettingsService.instance.soundVolume, 0.8);
-    await SettingsService.instance.load();
-    expect(SettingsService.instance.narrationVolume, 1.0);
-    SettingsService.instance.resetToDefaults();
-    expect(SettingsService.instance.narrationVolume, 0.5);
-    await tester.pumpWidget(const SizedBox.shrink());
   });
 
   test('platform sound failures do not interrupt the game', () async {
@@ -126,7 +79,6 @@ void main() {
   ) async {
     installStoryAssetMocks();
     SharedPreferences.setMockInitialValues(<String, Object>{
-      'settings_narrationEnabled': false,
       'history_progress_villasis_history_chapter': 0,
       'history_progress_villasis_history_question': 0,
       'history_progress_villasis_history_narration': 0,
@@ -194,47 +146,6 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
   });
 
-  testWidgets('narration controls use the sound-effects switch', (
-    WidgetTester tester,
-  ) async {
-    installStoryAssetMocks();
-    debugDefaultTargetPlatformOverride = TargetPlatform.android;
-    final FakeNarration narration = FakeNarration();
-    await tester.pumpWidget(
-      MaterialApp(home: VillasisHistoryScreen(narrationController: narration)),
-    );
-    for (
-      int i = 0;
-      i < 100 && find.text('Stop narration').evaluate().isEmpty;
-      i++
-    ) {
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-    expect(find.text('Stop narration'), findsOneWidget);
-    await tester.tap(find.text('Stop narration'));
-    await tester.pump();
-    expect(narration.isPlaying, isFalse);
-    expect(
-      calls
-          .where((MethodCall call) => call.method == 'SystemSound.play')
-          .length,
-      1,
-    );
-    await SettingsService.instance.setSoundEnabled(false);
-    await tester.tap(find.text('Play narration'));
-    await tester.pump();
-    expect(narration.isPlaying, isTrue);
-    expect(
-      calls
-          .where((MethodCall call) => call.method == 'SystemSound.play')
-          .length,
-      1,
-    );
-    await tester.pump(const Duration(seconds: 3));
-    await tester.pumpWidget(const SizedBox.shrink());
-    debugDefaultTargetPlatformOverride = null;
-  });
-
   testWidgets('navigation and settings use the sound switch', (
     WidgetTester tester,
   ) async {
@@ -260,22 +171,6 @@ void main() {
     expect(soundCount(), 2);
 
     await tester.scrollUntilVisible(
-      find.text('Story Mode Narration'),
-      200,
-      scrollable: find.byType(Scrollable).last,
-    );
-    final Finder narrationSwitch = find.descendant(
-      of: find.ancestor(
-        of: find.text('Story Mode Narration'),
-        matching: find.byType(ListRow),
-      ),
-      matching: find.byType(CupertinoSwitch),
-    );
-    await tester.tap(narrationSwitch);
-    await tester.pump();
-    expect(soundCount(), 3);
-
-    await tester.scrollUntilVisible(
       find.text('Sound Effects'),
       200,
       scrollable: find.byType(Scrollable).last,
@@ -294,12 +189,12 @@ void main() {
     await tester.tap(soundSwitch);
     await tester.pump();
     expect(SettingsService.instance.soundEnabled, isFalse);
-    expect(soundCount(), 3);
+    expect(soundCount(), 2);
 
     await tester.tap(soundSwitch);
     await tester.pump();
     expect(SettingsService.instance.soundEnabled, isTrue);
-    expect(soundCount(), 4);
+    expect(soundCount(), 3);
 
     await tester.scrollUntilVisible(
       find.text('Lives System (Temporary)'),
@@ -328,13 +223,13 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('Reset History Progress'));
     await tester.pump(const Duration(milliseconds: 400));
-    expect(soundCount(), 6);
+    expect(soundCount(), 5);
     await tester.tap(find.text('Cancel'));
     await tester.pump(const Duration(milliseconds: 400));
-    expect(soundCount(), 7);
+    expect(soundCount(), 6);
     await tester.tap(find.byIcon(CupertinoIcons.chevron_back));
     await tester.pump(const Duration(milliseconds: 600));
-    expect(soundCount(), 8);
+    expect(soundCount(), 7);
     await tester.pumpWidget(const SizedBox.shrink());
     debugDefaultTargetPlatformOverride = null;
   });

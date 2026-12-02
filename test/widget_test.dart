@@ -68,12 +68,56 @@ void main() {
     expect(find.text('START HISTORY'), findsOneWidget);
   });
 
+  testWidgets('home backdrop follows the dark mode setting', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    SettingsService.instance.resetToDefaults();
+    await SettingsService.instance.load();
+    installStoryAssetMocks();
+    await tester.pumpWidget(const MyApp());
+    await tester.pump(const Duration(milliseconds: 100));
+
+    StoryBackdrop backdrop() => tester.widget<StoryBackdrop>(
+      find.byType(StoryBackdrop),
+    );
+    LinearGradient gradient() {
+      final DecoratedBox overlay = tester.widget<DecoratedBox>(
+        find
+            .descendant(
+              of: find.byType(StoryBackdrop),
+              matching: find.byType(DecoratedBox),
+            )
+            .first,
+      );
+      return (overlay.decoration as BoxDecoration).gradient! as LinearGradient;
+    }
+
+    expect(backdrop().dark, isFalse);
+    final List<Color> lightColors = gradient().colors;
+    await SettingsService.instance.setDarkMode(true);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(backdrop().dark, isTrue);
+    final List<Color> darkColors = gradient().colors;
+    for (int i = 0; i < lightColors.length; i++) {
+      expect(darkColors[i].a, greaterThan(lightColors[i].a));
+    }
+    expect(find.text('0 KP'), findsOneWidget);
+    expect(tester.widget<Text>(find.text('0 KP')).style?.color, const Color(0xFFFFE6A6));
+
+    await SettingsService.instance.setDarkMode(false);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(backdrop().dark, isFalse);
+    expect(gradient().colors, lightColors);
+  });
+
   testWidgets('answers can change until continue reveals feedback', (
     WidgetTester tester,
   ) async {
     installStoryAssetMocks();
     SharedPreferences.setMockInitialValues(<String, Object>{
-      'settings_narrationEnabled': false,
       'history_progress_villasis_history_chapter': 0,
       'history_progress_villasis_history_question': 0,
       'history_progress_villasis_history_narration': 0,
@@ -142,19 +186,18 @@ void main() {
     await waitForEnabledButton('CONTINUE');
     await tester.tap(find.widgetWithText(StoryWoodButton, 'CONTINUE'));
     await tester.pump();
-    selected = tester.widget<AnswerOptionButton>(
-      find.widgetWithText(AnswerOptionButton, 'Agno'),
-    );
-    correct = tester.widget<AnswerOptionButton>(
-      find.widgetWithText(AnswerOptionButton, 'Pandoyocan'),
-    );
-    expect(selected.state, AnswerOptionState.incorrect);
-    expect(correct.state, AnswerOptionState.correct);
+    expect(find.byType(AnswerOptionButton), findsNothing);
     expect(
-      tester
-          .widgetList<AnswerOptionButton>(find.byType(AnswerOptionButton))
-          .every((AnswerOptionButton button) => button.onTap == null),
-      isTrue,
+      find.byWidgetPredicate(
+        (Widget widget) =>
+            widget is StoryMessageBubble &&
+            widget.kind == StoryMessageKind.player &&
+            widget.text == 'Agno',
+      ),
+      findsOneWidget,
+    );
+    await waitFor(
+      'Not quite. The correct answer is Pandoyocan. Keep going; the next page is waiting.',
     );
     expect(
       find.text('What does “Pandoyocan” mean?', findRichText: true),
@@ -166,6 +209,7 @@ void main() {
     await tester.tap(find.widgetWithText(StoryWoodButton, 'NEXT QUESTION'));
     await tester.pump();
     await waitFor('Colony of bees');
+    expect(find.byType(AnswerOptionButton), findsNWidgets(4));
     expect(find.text('QUESTION 2 OF 5'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
   });

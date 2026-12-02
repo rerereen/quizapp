@@ -31,9 +31,10 @@ dependencies:
   flutter:
     sdk: flutter
   shared_preferences: ^2.5.5
-  flutter_tts: ^4.2.5
   google_fonts: ^6.2.1
   cupertino_icons: ^1.0.8
+  just_audio: ^0.10.6
+  just_audio_windows: ^0.2.4
 
 dev_dependencies:
   flutter_test:
@@ -58,6 +59,20 @@ flutter:
     - assets/data/general_questions.json
     - assets/images/librar_bg.jpg
     - assets/images/librarian_icon.png
+    - assets/voiceover/intro/
+    - assets/voiceover/level_01/
+    - assets/voiceover/level_02/
+    - assets/voiceover/level_03/
+    - assets/voiceover/level_04/
+    - assets/voiceover/level_05/
+    - assets/voiceover/level_06/
+    - assets/voiceover/level_07/
+    - assets/voiceover/level_08/
+    - assets/voiceover/level_09/
+    - assets/voiceover/level_10/
+    - assets/voiceover/level_11/
+    - assets/voiceover/level_12/
+    - assets/voiceover/completion/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

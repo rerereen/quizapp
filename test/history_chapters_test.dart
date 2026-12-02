@@ -81,7 +81,6 @@ void main() {
       jsonBytes: Uint8List.fromList(utf8.encode(jsonEncode(data))),
     );
     SharedPreferences.setMockInitialValues(<String, Object>{
-      'settings_narrationEnabled': false,
       'history_progress_villasis_history_completed': 2,
     });
     SettingsService.instance.resetToDefaults();
@@ -222,7 +221,6 @@ void main() {
       jsonBytes: bytes,
     );
     SharedPreferences.setMockInitialValues(<String, Object>{
-      'settings_narrationEnabled': false,
       'history_progress_villasis_history_chapter': 0,
       'history_progress_villasis_history_question': 1,
       'history_progress_villasis_history_narration': 0,
@@ -253,6 +251,9 @@ void main() {
     }
 
     await waitFor('LEVEL 1');
+    await waitFor('0 KP');
+    final Text homeKnowledgePoints = tester.widget<Text>(find.text('0 KP'));
+    expect(homeKnowledgePoints.style?.fontSize, greaterThanOrEqualTo(18));
     expect(
       tester
           .widget<OutlinedButton>(
@@ -299,6 +300,21 @@ void main() {
     await waitFor('COMPLETE LEVEL');
     await waitForEnabledButton('COMPLETE LEVEL');
     await tester.tap(find.widgetWithText(StoryWoodButton, 'COMPLETE LEVEL'));
+    await tester.pump();
+    await waitFor('Level 1 results');
+    expect(find.text('Score: 2 / 2'), findsOneWidget);
+    expect(find.text('Accuracy: 100%'), findsOneWidget);
+    expect(find.text('30 KP'), findsOneWidget);
+    final Text knowledgePoints = tester.widget<Text>(find.text('30 KP'));
+    expect(knowledgePoints.style?.fontSize, greaterThanOrEqualTo(24));
+    expect(find.text('LEVEL 1 COMPLETE'), findsNothing);
+    final Finder resultsContinue = find.descendant(
+      of: find.byType(Dialog),
+      matching: find.widgetWithText(StoryWoodButton, 'CONTINUE'),
+    );
+    await tester.ensureVisible(resultsContinue);
+    await tester.pump();
+    await tester.tap(resultsContinue);
     await tester.pump();
     await waitFor('LEVEL 1 COMPLETE');
     expect(await HistoryProgress.completedChapters(kVillasisHistoryStoryId), 1);

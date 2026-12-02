@@ -55,14 +55,12 @@ class LibrarianPortrait extends StatefulWidget {
     this.size = 58,
     this.reaction = LibrarianReaction.none,
     this.reactionKey = 0,
-    this.isSpeaking = false,
     this.glow = false,
   });
 
   final double size;
   final LibrarianReaction reaction;
   final int reactionKey;
-  final bool isSpeaking;
   final bool glow;
 
   @override
@@ -138,10 +136,7 @@ class _LibrarianPortraitState extends State<LibrarianPortrait>
           LibrarianReaction.finale => const Color(0xFFD7AE58),
           LibrarianReaction.none => Colors.transparent,
         };
-        final double bob =
-            math.sin(idle * math.pi) *
-            size *
-            (widget.isSpeaking ? 0.05 : 0.035);
+        final double bob = math.sin(idle * math.pi) * size * 0.035;
         final double idleTilt = math.sin(idle * math.pi * 2) * 0.035;
         final double shake = widget.reaction == LibrarianReaction.incorrect
             ? math.sin(reaction * math.pi * 8) * (1 - reaction) * 0.12
@@ -213,6 +208,7 @@ class StoryProgressPanel extends StatelessWidget {
     required this.levelCount,
     required this.question,
     required this.questionCount,
+    required this.score,
     required this.progress,
     required this.showLives,
     required this.livesRemaining,
@@ -222,6 +218,7 @@ class StoryProgressPanel extends StatelessWidget {
   final int levelCount;
   final int question;
   final int questionCount;
+  final int score;
   final double progress;
   final bool showLives;
   final int livesRemaining;
@@ -257,6 +254,31 @@ class StoryProgressPanel extends StatelessWidget {
                   ),
                 ),
               ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  color: tokens.gold.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                ),
+                child: Text(
+                  'SCORE $score',
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    color: tokens.primary,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.4,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: <Widget>[
               Text(
                 'QUESTION $question OF $questionCount',
                 style: Theme.of(context).textTheme.labelLarge?.copyWith(
@@ -265,32 +287,30 @@ class StoryProgressPanel extends StatelessWidget {
                   letterSpacing: 0.5,
                 ),
               ),
-            ],
-          ),
-          if (showLives) ...<Widget>[
-            const SizedBox(height: 6),
-            Semantics(
-              label: 'Lives: $livesRemaining of 3',
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: List<Widget>.generate(
-                  3,
-                  (int index) => Padding(
-                    padding: EdgeInsets.only(right: index == 2 ? 0 : 4),
-                    child: Icon(
-                      index < livesRemaining
-                          ? Icons.favorite_rounded
-                          : Icons.favorite_border_rounded,
-                      size: 17,
-                      color: index < livesRemaining
-                          ? const Color(0xFFB3433B)
-                          : const Color(0xFFB8AA96),
+              if (showLives)
+                Semantics(
+                  label: 'Lives: $livesRemaining of 3',
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: List<Widget>.generate(
+                      3,
+                      (int index) => Padding(
+                        padding: EdgeInsets.only(right: index == 2 ? 0 : 4),
+                        child: Icon(
+                          index < livesRemaining
+                              ? Icons.favorite_rounded
+                              : Icons.favorite_border_rounded,
+                          size: 17,
+                          color: index < livesRemaining
+                              ? const Color(0xFFB3433B)
+                              : const Color(0xFFB8AA96),
+                        ),
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ),
-          ],
+            ],
+          ),
           const SizedBox(height: 10),
           ClipRRect(
             borderRadius: BorderRadius.circular(99),
@@ -328,7 +348,6 @@ class StoryMessageBubble extends StatelessWidget {
     required this.text,
     required this.kind,
     this.guideName = 'Female Librarian',
-    this.isSpeaking = false,
     this.reaction = LibrarianReaction.none,
     this.reactionKey = 0,
   });
@@ -336,7 +355,6 @@ class StoryMessageBubble extends StatelessWidget {
   final String text;
   final StoryMessageKind kind;
   final String guideName;
-  final bool isSpeaking;
   final LibrarianReaction reaction;
   final int reactionKey;
 
@@ -398,7 +416,6 @@ class StoryMessageBubble extends StatelessWidget {
                 if (!isPlayer) ...<Widget>[
                   LibrarianPortrait(
                     size: 52,
-                    isSpeaking: isSpeaking,
                     reaction: reaction,
                     reactionKey: reactionKey,
                   ),
