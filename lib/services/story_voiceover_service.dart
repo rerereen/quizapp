@@ -14,21 +14,25 @@ class StoryVoiceoverService {
   Future<void> play(String assetPath) async {
     final AudioPlayer player = _player ??= AudioPlayer();
     final int generation = ++_generation;
+    final Completer<void> completion = Completer<void>();
+    _pendingPlayback = completion;
     try {
       // Releasing the platform player prevents its web playlist cache from
       // reusing the previous clip when the next asset is loaded.
-      await player.stop();
+      await Future.any<void>(<Future<void>>[player.stop(), completion.future]);
       if (generation != _generation) return;
-      await player.setAsset(assetPath);
+      await Future.any<void>(<Future<void>>[
+        player.setAsset(assetPath).then((_) {}),
+        completion.future,
+      ]);
       if (generation != _generation) return;
 
-      final Completer<void> completion = Completer<void>();
-      _pendingPlayback = completion;
       final StreamSubscription<ProcessingState> subscription = player
           .processingStateStream
           .listen(
             (ProcessingState state) {
-              if (state == ProcessingState.completed && !completion.isCompleted) {
+              if (state == ProcessingState.completed &&
+                  !completion.isCompleted) {
                 completion.complete();
               }
             },
@@ -48,8 +52,7 @@ class StoryVoiceoverService {
         );
         await completion.future;
       } finally {
-        await subscription.cancel();
-        if (identical(_pendingPlayback, completion)) _pendingPlayback = null;
+        unawaited(subscription.cancel());
       }
     } on PlayerException catch (error) {
       debugPrint('Story voiceover unavailable: ${error.message}');
@@ -61,6 +64,8 @@ class StoryVoiceoverService {
       debugPrint('Story voiceover unavailable: $error');
     } on MissingPluginException catch (error) {
       debugPrint('Story voiceover unavailable: $error');
+    } finally {
+      if (identical(_pendingPlayback, completion)) _pendingPlayback = null;
     }
   }
 

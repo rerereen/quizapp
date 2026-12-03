@@ -573,6 +573,7 @@ class _VillasisHistoryScreenState extends State<VillasisHistoryScreen> {
     unawaited(
       StatsService.instance.recordHistoryChapterKP(result.knowledgePoints),
     );
+    unawaited(SoundService.instance.play(SoundEffect.chapterComplete));
     await showDialog<void>(
       context: context,
       barrierDismissible: false,

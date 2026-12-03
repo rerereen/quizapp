@@ -3,6 +3,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:just_audio/just_audio.dart';
 import 'package:quizapp/screens/history/villasis_history_screen.dart';
 import 'package:quizapp/screens/history/story_chat_widgets.dart';
 import 'package:quizapp/screens/home/home_screen.dart';
@@ -14,9 +15,57 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'story_test_assets.dart';
 
+class _FakeAudioPlayer implements AudioPlayer {
+  final List<String> assets = <String>[];
+  final List<double> volumes = <double>[];
+  final List<String> operations = <String>[];
+  Object? setAssetError;
+
+  @override
+  Future<void> stop() async {
+    operations.add('stop');
+  }
+
+  @override
+  Future<Duration?> setAsset(
+    String assetPath, {
+    String? package,
+    bool preload = true,
+    Duration? initialPosition,
+    dynamic tag,
+  }) async {
+    if (setAssetError case final Object error) throw error;
+    assets.add(assetPath);
+    operations.add('setAsset');
+    return null;
+  }
+
+  @override
+  Future<void> setVolume(double volume) async {
+    volumes.add(volume);
+    operations.add('setVolume');
+  }
+
+  @override
+  Future<void> play() async {
+    operations.add('play');
+  }
+
+  @override
+  Future<void> dispose() async {
+    operations.add('dispose');
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final List<MethodCall> calls = <MethodCall>[];
+  List<MethodCall> systemSoundCalls() => calls
+      .where((MethodCall call) => call.method == 'SystemSound.play')
+      .toList();
 
   setUp(() async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
@@ -37,41 +86,47 @@ void main() {
         .setMockMethodCallHandler(SystemChannels.platform, null);
   });
 
-  test('uses available system sounds for existing events', () async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.android;
-    await SoundService.instance.play(SoundEffect.correctAnswer);
-    await SoundService.instance.play(SoundEffect.incorrectAnswer);
-    await SoundService.instance.play(SoundEffect.chapterComplete);
-    expect(
-      calls.map((MethodCall call) => call.method),
-      everyElement('SystemSound.play'),
-    );
-    expect(
-      calls.map((MethodCall call) => call.arguments),
-      everyElement('SystemSoundType.click'),
-    );
-    expect(calls.length, 3);
+  test(
+    'plays the labeled asset for each effect at the configured volume',
+    () async {
+      final _FakeAudioPlayer player = _FakeAudioPlayer();
+      final SoundService service = SoundService(player: player);
+      await SettingsService.instance.setSoundVolume(0.35);
 
-    calls.clear();
-    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
-    await SoundService.instance.play(SoundEffect.correctAnswer);
-    expect(calls.single.arguments, 'SystemSoundType.alert');
-  });
+      for (final SoundEffect effect in SoundEffect.values) {
+        await service.play(effect);
+      }
+
+      expect(player.assets, <String>[
+        'assets/sfx/correct.mp3',
+        'assets/sfx/incorrect.mp3',
+        'assets/sfx/resultsopen.mp3',
+        'assets/sfx/button_tap.mp3',
+        'assets/sfx/out of lives.mp3',
+      ]);
+      expect(player.volumes, <double>[0.35, 0.35, 0.35, 0.35 * 0.35, 0.35]);
+      expect(player.operations.where((String op) => op == 'play').length, 5);
+      await service.dispose();
+      expect(player.operations.last, 'dispose');
+    },
+  );
 
   test('sound setting disables playback', () async {
+    final _FakeAudioPlayer player = _FakeAudioPlayer();
+    final SoundService service = SoundService(player: player);
     await SettingsService.instance.setSoundEnabled(false);
-    await SoundService.instance.play(SoundEffect.incorrectAnswer);
-    expect(calls, isEmpty);
+    await service.play(SoundEffect.incorrectAnswer);
+    expect(player.operations, isEmpty);
+    await service.dispose();
   });
 
-  test('platform sound failures do not interrupt the game', () async {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(SystemChannels.platform, (
-          MethodCall call,
-        ) async {
-          throw PlatformException(code: 'unavailable');
-        });
-    await SoundService.instance.play(SoundEffect.correctAnswer);
+  test('asset playback failures do not interrupt the game', () async {
+    final _FakeAudioPlayer player = _FakeAudioPlayer()
+      ..setAssetError = PlatformException(code: 'unavailable');
+    final SoundService service = SoundService(player: player);
+    await service.play(SoundEffect.correctAnswer);
+    expect(player.operations, <String>['stop']);
+    await service.dispose();
   });
 
   testWidgets('story answers respect the sound-effects switch', (
@@ -119,13 +174,7 @@ void main() {
     await waitForEnabledButton('CONTINUE');
     await tester.tap(find.widgetWithText(StoryWoodButton, 'CONTINUE'));
     await tester.pump();
-    expect(
-      calls
-          .where((MethodCall call) => call.method == 'SystemSound.play')
-          .single
-          .arguments,
-      'SystemSoundType.click',
-    );
+    expect(systemSoundCalls(), isEmpty);
     await SettingsService.instance.setSoundEnabled(false);
     await waitForChoice('NEXT QUESTION');
     await waitForEnabledButton('NEXT QUESTION');
@@ -134,12 +183,7 @@ void main() {
     await waitForChoice('Land of gold');
     await tester.tap(find.text('Land of gold'));
     await tester.pump();
-    expect(
-      calls
-          .where((MethodCall call) => call.method == 'SystemSound.play')
-          .length,
-      1,
-    );
+    expect(systemSoundCalls(), isEmpty);
     await tester.pump(const Duration(seconds: 3));
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(seconds: 1));
@@ -158,17 +202,11 @@ void main() {
         },
       ),
     );
-    int soundCount() => calls
-        .where((MethodCall call) => call.method == 'SystemSound.play')
-        .length;
-
     await tester.tap(find.byTooltip('Settings'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
-    expect(soundCount(), 1);
     await tester.tap(find.text('Large'));
     await tester.pump();
-    expect(soundCount(), 2);
 
     await tester.scrollUntilVisible(
       find.text('Sound Effects'),
@@ -189,20 +227,18 @@ void main() {
     await tester.tap(soundSwitch);
     await tester.pump();
     expect(SettingsService.instance.soundEnabled, isFalse);
-    expect(soundCount(), 2);
 
     await tester.tap(soundSwitch);
     await tester.pump();
     expect(SettingsService.instance.soundEnabled, isTrue);
-    expect(soundCount(), 3);
 
     await tester.scrollUntilVisible(
-      find.text('Lives System (Temporary)'),
+      find.text('Lives System'),
       200,
       scrollable: find.byType(Scrollable).last,
     );
     final Finder livesRow = find.ancestor(
-      of: find.text('Lives System (Temporary)'),
+      of: find.text('Lives System'),
       matching: find.byType(ListRow),
     );
     final Finder livesSwitch = find.descendant(
@@ -223,67 +259,59 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('Reset History Progress'));
     await tester.pump(const Duration(milliseconds: 400));
-    expect(soundCount(), 5);
     await tester.tap(find.text('Cancel'));
     await tester.pump(const Duration(milliseconds: 400));
-    expect(soundCount(), 6);
     await tester.tap(find.byIcon(CupertinoIcons.chevron_back));
     await tester.pump(const Duration(milliseconds: 600));
-    expect(soundCount(), 7);
+    expect(systemSoundCalls(), isEmpty);
     await tester.pumpWidget(const SizedBox.shrink());
     debugDefaultTargetPlatformOverride = null;
   });
 
-  testWidgets(
-    'enabled shared controls sound once; disabled controls are silent',
-    (WidgetTester tester) async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.android;
-      int actions = 0;
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: Column(
-              children: <Widget>[
-                PrimaryButton(label: 'Enabled', onPressed: () => actions++),
-                const OutlineButton(label: 'Disabled', onPressed: null),
-                LevelCard(
-                  icon: Icons.star,
-                  title: 'Unlocked',
-                  questionCount: 1,
-                  stars: 0,
-                  onTap: () => actions++,
-                ),
-                LevelCard(
-                  icon: Icons.star,
-                  title: 'Locked',
-                  questionCount: 1,
-                  stars: 0,
-                  locked: true,
-                  onTap: () => actions++,
-                ),
-              ],
-            ),
+  testWidgets('shared controls trigger actions and ignore disabled controls', (
+    WidgetTester tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    int actions = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Column(
+            children: <Widget>[
+              PrimaryButton(label: 'Enabled', onPressed: () => actions++),
+              const OutlineButton(label: 'Disabled', onPressed: null),
+              LevelCard(
+                icon: Icons.star,
+                title: 'Unlocked',
+                questionCount: 1,
+                stars: 0,
+                onTap: () => actions++,
+              ),
+              LevelCard(
+                icon: Icons.star,
+                title: 'Locked',
+                questionCount: 1,
+                stars: 0,
+                locked: true,
+                onTap: () => actions++,
+              ),
+            ],
           ),
         ),
-      );
-      int soundCount() => calls
-          .where((MethodCall call) => call.method == 'SystemSound.play')
-          .length;
-      await tester.tap(find.text('Enabled'));
-      await tester.pump();
-      expect(actions, 1);
-      expect(soundCount(), 1);
-      await tester.tap(find.text('Disabled'), warnIfMissed: false);
-      await tester.tap(find.text('Locked'), warnIfMissed: false);
-      await tester.pump();
-      expect(actions, 1);
-      expect(soundCount(), 1);
-      await tester.tap(find.text('Unlocked'));
-      await tester.pump();
-      expect(actions, 2);
-      expect(soundCount(), 2);
-      await tester.pumpWidget(const SizedBox.shrink());
-      debugDefaultTargetPlatformOverride = null;
-    },
-  );
+      ),
+    );
+    await tester.tap(find.text('Enabled'));
+    await tester.pump();
+    expect(actions, 1);
+    await tester.tap(find.text('Disabled'), warnIfMissed: false);
+    await tester.tap(find.text('Locked'), warnIfMissed: false);
+    await tester.pump();
+    expect(actions, 1);
+    await tester.tap(find.text('Unlocked'));
+    await tester.pump();
+    expect(actions, 2);
+    expect(systemSoundCalls(), isEmpty);
+    await tester.pumpWidget(const SizedBox.shrink());
+    debugDefaultTargetPlatformOverride = null;
+  });
 }

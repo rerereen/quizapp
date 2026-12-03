@@ -59,6 +59,7 @@ flutter:
     - assets/data/general_questions.json
     - assets/images/librar_bg.jpg
     - assets/images/librarian_icon.png
+    - assets/sfx/
     - assets/voiceover/intro/
     - assets/voiceover/level_01/
     - assets/voiceover/level_02/

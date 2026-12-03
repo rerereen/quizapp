@@ -9,6 +9,7 @@ import 'package:just_audio/just_audio.dart';
 import 'package:quizapp/screens/history/story_chat_widgets.dart';
 import 'package:quizapp/screens/history/villasis_history_screen.dart';
 import 'package:quizapp/services/settings_service.dart';
+import 'package:quizapp/services/sound_service.dart';
 import 'package:quizapp/services/story_voiceover_service.dart';
 import 'package:quizapp/widgets/common/answer_option_button.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -19,6 +20,7 @@ class _FakeAudioPlayer implements AudioPlayer {
   final StreamController<ProcessingState> states =
       StreamController<ProcessingState>.broadcast(sync: true);
   final List<String> operations = <String>[];
+  Completer<Duration?>? assetGate;
   bool _playing = false;
 
   @override
@@ -36,7 +38,7 @@ class _FakeAudioPlayer implements AudioPlayer {
     dynamic tag,
   }) async {
     operations.add('load:$assetPath');
-    return null;
+    return assetGate?.future;
   }
 
   @override
@@ -65,6 +67,15 @@ class _FakeAudioPlayer implements AudioPlayer {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _RecordingSoundService extends SoundService {
+  final List<SoundEffect> effects = <SoundEffect>[];
+
+  @override
+  Future<void> play(SoundEffect effect) async {
+    if (SettingsService.instance.soundEnabled) effects.add(effect);
+  }
 }
 
 class _RecordingVoiceover extends StoryVoiceoverService {
@@ -135,6 +146,72 @@ void main() {
     await service.stop();
     await playback;
     await service.dispose();
+  });
+
+  test('stop releases a voiceover even while its asset is still loading', () async {
+    final _FakeAudioPlayer player = _FakeAudioPlayer()
+      ..assetGate = Completer<Duration?>();
+    final StoryVoiceoverService service = StoryVoiceoverService(player: player);
+    final Future<void> playback = service.play('first.mp3');
+    await Future<void>.delayed(Duration.zero);
+    expect(player.operations, contains('load:first.mp3'));
+
+    await service.stop();
+    await playback;
+    expect(player.operations, isNot(contains('play')));
+
+    final Completer<Duration?> oldLoad = player.assetGate!;
+    player.assetGate = null;
+    final Future<void> next = service.play('second.mp3');
+    await Future<void>.delayed(Duration.zero);
+    expect(player.operations.last, 'play');
+    oldLoad.complete(null);
+    player.states.add(ProcessingState.completed);
+    await next;
+    await service.dispose();
+  });
+
+  testWidgets('repeated Next presses advance after interrupting a loading clip', (
+    WidgetTester tester,
+  ) async {
+    final Map<String, dynamic> data =
+        jsonDecode(File('assets/data/villasis_history.json').readAsStringSync())
+            as Map<String, dynamic>;
+    data['chapters'] = <dynamic>[(data['chapters'] as List<dynamic>).first];
+    installStoryAssetMocks(
+      jsonBytes: Uint8List.fromList(utf8.encode(jsonEncode(data))),
+    );
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    SettingsService.instance.resetToDefaults();
+    await SettingsService.instance.load();
+    final _FakeAudioPlayer player = _FakeAudioPlayer()
+      ..assetGate = Completer<Duration?>();
+    final Completer<Duration?> firstLoad = player.assetGate!;
+    final StoryVoiceoverService voiceover = StoryVoiceoverService(player: player);
+    await tester.pumpWidget(
+      MaterialApp(home: VillasisHistoryScreen(voiceoverService: voiceover)),
+    );
+    for (int i = 0; i < 100 && !player.operations.contains('load:assets/voiceover/intro/intro_01.mp3'); i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(player.operations, contains('load:assets/voiceover/intro/intro_01.mp3'));
+    player.assetGate = null;
+    await tester.pump();
+    await tester.tap(find.widgetWithText(StoryWoodButton, 'NEXT'));
+    for (int i = 0; i < 100 && !player.operations.contains('load:assets/voiceover/intro/intro_02.mp3'); i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(player.operations, contains('load:assets/voiceover/intro/intro_02.mp3'));
+    await tester.pump();
+    await tester.tap(find.widgetWithText(StoryWoodButton, 'NEXT'));
+    for (int i = 0; i < 100 && !player.operations.contains('load:assets/voiceover/intro/intro_03.mp3'); i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(tester.takeException(), isNull);
+    expect(player.operations, contains('load:assets/voiceover/intro/intro_03.mp3'));
+    firstLoad.complete(null);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
   });
 
   testWidgets('story displays each passage with its matching voiceover', (
@@ -311,6 +388,10 @@ void main() {
   testWidgets('next level skips transition audio before starting its narration', (
     WidgetTester tester,
   ) async {
+    final SoundService previousSoundService = SoundService.instance;
+    final _RecordingSoundService sounds = _RecordingSoundService();
+    SoundService.instance = sounds;
+    addTearDown(() => SoundService.instance = previousSoundService);
     final Map<String, dynamic> data =
         jsonDecode(File('assets/data/villasis_history.json').readAsStringSync())
             as Map<String, dynamic>;
@@ -361,6 +442,10 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
     }
     expect(find.text('Level 1 results'), findsOneWidget);
+    expect(
+      sounds.effects.where((SoundEffect effect) => effect == SoundEffect.chapterComplete),
+      hasLength(1),
+    );
     final Finder resultsContinue = find.descendant(
       of: find.byType(Dialog),
       matching: find.widgetWithText(StoryWoodButton, 'CONTINUE'),

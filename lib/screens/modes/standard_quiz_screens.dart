@@ -313,6 +313,9 @@ class _StandardQuizScreenState extends State<_StandardQuizScreen> {
           knowledgePoints: result.knowledgePoints,
         ),
       );
+      scheduleMicrotask(
+        () => unawaited(SoundService.instance.play(SoundEffect.chapterComplete)),
+      );
       Navigator.of(context).pushReplacement(
         MaterialPageRoute<void>(
           builder: (_) => _ModeResultScreen(

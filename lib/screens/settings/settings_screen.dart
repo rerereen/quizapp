@@ -143,8 +143,7 @@ class SettingsScreen extends StatelessWidget {
                     child: ListRow(
                       leadingIcon: Icons.volume_up_rounded,
                       title: 'Sound Effects',
-                      subtitle:
-                          'System sounds use device volume and vary by platform',
+                      subtitle: 'Sound effects use dedicated audio clips',
                       trailing: AppSwitch(
                         value: settings.soundEnabled,
                         onChanged: settings.setSoundEnabled,
