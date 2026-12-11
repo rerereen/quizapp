@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -8,12 +9,25 @@ import 'package:quizapp/screens/history/story_chat_widgets.dart';
 import 'package:quizapp/screens/history/villasis_history_screen.dart';
 import 'package:quizapp/services/history_progress_service.dart';
 import 'package:quizapp/services/settings_service.dart';
+import 'package:quizapp/services/story_voiceover_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'story_test_assets.dart';
 
 const String _storyId = 'lives_test';
 const String _storyPath = 'test-lives.json';
+
+class _PendingVoiceover extends StoryVoiceoverService {
+  final Completer<void> playback = Completer<void>();
+
+  @override
+  Future<void> play(String assetPath) => playback.future;
+
+  @override
+  Future<void> dispose() async {
+    if (!playback.isCompleted) playback.complete();
+  }
+}
 
 final Map<String, Object> _storyData = <String, Object>{
   'id': _storyId,
@@ -106,6 +120,125 @@ Future<void> _tapEnabledButton(WidgetTester tester, String label) async {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets(
+    'story narration exits immediately and a quiz exit restores lives',
+    (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        'settings_livesEnabled': true,
+        'history_progress_${_storyId}_chapter': 1,
+        'history_progress_${_storyId}_question': 0,
+        'history_progress_${_storyId}_narration': 0,
+        'history_progress_${_storyId}_isNarration': true,
+        'history_progress_${_storyId}_scores': <String>['0', '0'],
+        'history_progress_${_storyId}_completed': 1,
+      });
+      await SettingsService.instance.load();
+      installStoryAssetMocks(
+        jsonPath: _storyPath,
+        jsonBytes: Uint8List.fromList(utf8.encode(jsonEncode(_storyData))),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (BuildContext context) => TextButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) =>
+                      const VillasisHistoryScreen(assetPath: _storyPath),
+                ),
+              ),
+              child: const Text('OPEN'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('OPEN'));
+      await _waitForText(tester, 'A NOTE FROM THE LIBRARIAN');
+      await _tapEnabledButton(tester, 'I UNDERSTAND');
+      await _waitForText(tester, 'Second level narration.');
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('OPEN'), findsOneWidget);
+      expect(find.text('Leave story quiz?'), findsNothing);
+
+      await tester.tap(find.text('OPEN'));
+      await _waitForText(tester, 'A NOTE FROM THE LIBRARIAN');
+      await _tapEnabledButton(tester, 'I UNDERSTAND');
+      await _waitForText(tester, 'Second level narration.');
+      await _tapEnabledButton(tester, 'START LEVEL QUIZ');
+      await _waitForText(tester, 'Wrong answer 1');
+      await tester.tap(find.text('Wrong answer 1'));
+      await tester.pump();
+      await _tapEnabledButton(tester, 'CONTINUE');
+      await tester.tap(find.byTooltip('Back to library'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.tap(find.text('Leave'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      final HistoryProgress progress = (await HistoryProgress.load(_storyId))!;
+      expect(progress.questionIndex, 0);
+      expect(progress.livesRemaining, 3);
+      expect(progress.scores, <int>[0, 0]);
+    },
+  );
+
+  testWidgets(
+    'last-life feedback waits for leave confirmation before showing restart',
+    (WidgetTester tester) async {
+      final Map<String, dynamic> data =
+          jsonDecode(jsonEncode(_storyData)) as Map<String, dynamic>;
+      final List<dynamic> chapters = data['chapters'] as List<dynamic>;
+      final Map<String, dynamic> second = chapters[1] as Map<String, dynamic>;
+      final List<dynamic> questions = second['questions'] as List<dynamic>;
+      final Map<String, dynamic> question =
+          questions[0] as Map<String, dynamic>;
+      question['feedbackIncorrectAudioAsset'] = 'feedback.mp3';
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        'settings_livesEnabled': true,
+        'history_progress_${_storyId}_chapter': 1,
+        'history_progress_${_storyId}_question': 0,
+        'history_progress_${_storyId}_narration': 0,
+        'history_progress_${_storyId}_isNarration': false,
+        'history_progress_${_storyId}_scores': <String>['0', '0'],
+        'history_progress_${_storyId}_lives': 1,
+        'history_progress_${_storyId}_completed': 1,
+      });
+      await SettingsService.instance.load();
+      installStoryAssetMocks(
+        jsonPath: _storyPath,
+        jsonBytes: Uint8List.fromList(utf8.encode(jsonEncode(data))),
+      );
+      final _PendingVoiceover voiceover = _PendingVoiceover();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: VillasisHistoryScreen(
+            assetPath: _storyPath,
+            voiceoverService: voiceover,
+          ),
+        ),
+      );
+      await _waitForText(tester, 'A NOTE FROM THE LIBRARIAN');
+      await _tapEnabledButton(tester, 'I UNDERSTAND');
+      await _waitForText(tester, 'Wrong answer 1');
+      await tester.tap(find.text('Wrong answer 1'));
+      await tester.pump();
+      await _tapEnabledButton(tester, 'CONTINUE');
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('Leave story quiz?'), findsOneWidget);
+      voiceover.playback.complete();
+      await tester.pump();
+      expect(find.text('OUT OF HEARTS'), findsNothing);
+      await tester.tap(find.text('Stay'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      await _waitForText(tester, 'OUT OF HEARTS');
+    },
+  );
 
   testWidgets(
     'level narration hides during quiz and three misses restart that level',

@@ -17,6 +17,75 @@ import 'story_test_assets.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  testWidgets('obsolete unlock setting cannot bypass story level locks', (
+    WidgetTester tester,
+  ) async {
+    final Map<String, Object> data = <String, Object>{
+      'id': kVillasisHistoryStoryId,
+      'title': 'Test history',
+      'chapters': <Object>[
+        for (int i = 0; i < 2; i++)
+          <String, Object>{
+            'id': 'level$i',
+            'title': 'Level $i',
+            'questions': <Object>[
+              <String, Object>{
+                'id': 'question$i',
+                'prompt': 'Question $i',
+                'choices': <Object>[
+                  <String, Object>{'id': 'a', 'text': 'Answer'},
+                ],
+                'correctChoiceId': 'a',
+              },
+            ],
+          },
+      ],
+    };
+    installStoryAssetMocks(
+      jsonPath: 'assets/data/villasis_history.json',
+      jsonBytes: Uint8List.fromList(utf8.encode(jsonEncode(data))),
+    );
+    SharedPreferences.setMockInitialValues(<String, Object>{
+      'settings_unlockAllLevels': true,
+    });
+    await SettingsService.instance.load();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: const HomeScreen(),
+        routes: <String, WidgetBuilder>{
+          '/settings': (_) => const SettingsScreen(),
+        },
+      ),
+    );
+    for (int i = 0; i < 100 && find.text('LEVEL 2').evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(
+      tester
+          .widget<OutlinedButton>(
+            find.widgetWithText(OutlinedButton, 'LEVEL 2'),
+          )
+          .onPressed,
+      isNull,
+    );
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    expect(find.text('Unlock All Levels'), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpWidget(
+      const MaterialApp(home: VillasisHistoryScreen(chapterIndex: 1)),
+    );
+    for (
+      int i = 0;
+      i < 100 &&
+          find.text('This level is not unlocked yet.').evaluate().isEmpty;
+      i++
+    ) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.text('This level is not unlocked yet.'), findsOneWidget);
+  });
+
   test('unlocks survive clearing resume and reset clears unlocks', () async {
     SharedPreferences.setMockInitialValues(<String, Object>{
       'history_progress_villasis_history_chapter': 2,
@@ -262,6 +331,23 @@ void main() {
           .onPressed,
       isNull,
     );
+    await tester.ensureVisible(find.text('LEVEL 1'));
+    await tester.pump();
+    await tester.tap(find.text('LEVEL 1'));
+    await tester.pump();
+    await waitFor('First answer');
+    await tester.tap(find.byTooltip('Back to library'));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('This replay will not be saved.'), findsOneWidget);
+    await tester.tap(find.text('Leave'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    final HistoryProgress replayExit = (await HistoryProgress.load(
+      kVillasisHistoryStoryId,
+    ))!;
+    expect(replayExit.questionIndex, 1);
+    expect(replayExit.scores, <int>[1, 0]);
+    await waitFor('LEVEL 1');
     await tester.ensureVisible(find.text('LEVEL 1'));
     await tester.pump();
     await tester.tap(find.text('LEVEL 1'));

@@ -14,6 +14,7 @@ import '../../services/sound_service.dart';
 import '../../services/stats_service.dart';
 import '../../theme/app_tokens.dart';
 import '../../widgets/common/common.dart';
+import '../../widgets/common/confirm_leave_dialog.dart';
 
 const List<String> _casualLevelNames = <String>[
   'Amamperez',
@@ -121,6 +122,7 @@ class _StandardQuizScreenState extends State<_StandardQuizScreen> {
   bool _ready = false;
   bool _answered = false;
   bool _revealed = false;
+  bool _confirmingLeave = false;
   QuestionChoice? _selectedChoice;
 
   @override
@@ -210,30 +212,29 @@ class _StandardQuizScreenState extends State<_StandardQuizScreen> {
 
   Future<void> _startSurvival() async {
     setState(() => _ready = true);
-    await _showSurvivalCountdown();
-    if (mounted) _startQuestionTimer();
+    final bool leave = await _showSurvivalCountdown();
+    if (!mounted) return;
+    if (leave) {
+      Navigator.of(context).pop();
+    } else {
+      _startQuestionTimer();
+    }
   }
 
-  Future<void> _showSurvivalCountdown() async {
-    await showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => PopScope(
-        canPop: false,
-        child: _SurvivalCountdownDialog(
-          onComplete: () {
-            if (mounted) Navigator.of(context, rootNavigator: true).pop();
-          },
-        ),
-      ),
-    );
+  Future<bool> _showSurvivalCountdown() async {
+    return await showDialog<bool>(
+          context: context,
+          barrierDismissible: false,
+          builder: (_) => const _SurvivalCountdownDialog(),
+        ) ??
+        false;
   }
 
   // Survival mode only: auto-fail the question when time runs out.
-  void _startQuestionTimer() {
+  void _startQuestionTimer({bool reset = true}) {
     _questionTimer?.cancel();
     if (!widget.survival) return;
-    setState(() => _secondsLeft = _questionSeconds);
+    if (reset) setState(() => _secondsLeft = _questionSeconds);
     _questionTimer = Timer.periodic(const Duration(seconds: 1), (Timer timer) {
       if (!mounted) return;
       if (_secondsLeft <= 1) {
@@ -244,6 +245,28 @@ class _StandardQuizScreenState extends State<_StandardQuizScreen> {
       }
       setState(() => _secondsLeft--);
     });
+  }
+
+  Future<void> _leaveQuiz() async {
+    if (_confirmingLeave) return;
+    _confirmingLeave = true;
+    final bool timerWasRunning = _questionTimer?.isActive ?? false;
+    _questionTimer?.cancel();
+    try {
+      final bool leave = await confirmLeave(
+        context,
+        title: widget.survival ? 'Leave survival run?' : 'Leave casual level?',
+        message: 'Your unfinished attempt will be discarded.',
+      );
+      if (!mounted) return;
+      if (leave) {
+        Navigator.of(context).pop();
+      } else if (timerWasRunning && !_answered) {
+        _startQuestionTimer(reset: false);
+      }
+    } finally {
+      _confirmingLeave = false;
+    }
   }
 
   void _handleTimeout() {
@@ -314,7 +337,8 @@ class _StandardQuizScreenState extends State<_StandardQuizScreen> {
         ),
       );
       scheduleMicrotask(
-        () => unawaited(SoundService.instance.play(SoundEffect.chapterComplete)),
+        () =>
+            unawaited(SoundService.instance.play(SoundEffect.chapterComplete)),
       );
       Navigator.of(context).pushReplacement(
         MaterialPageRoute<void>(
@@ -355,6 +379,16 @@ class _StandardQuizScreenState extends State<_StandardQuizScreen> {
 
   @override
   Widget build(BuildContext context) {
+    return PopScope(
+      canPop: _loading || (widget.survival && !_ready),
+      onPopInvokedWithResult: (bool didPop, Object? result) {
+        if (!didPop) _leaveQuiz();
+      },
+      child: _buildScreen(context),
+    );
+  }
+
+  Widget _buildScreen(BuildContext context) {
     if (_loading) {
       return const Scaffold(
         body: Center(child: CupertinoActivityIndicator(radius: 16)),
@@ -514,9 +548,7 @@ class _StandardQuizScreenState extends State<_StandardQuizScreen> {
 }
 
 class _SurvivalCountdownDialog extends StatefulWidget {
-  const _SurvivalCountdownDialog({required this.onComplete});
-
-  final VoidCallback onComplete;
+  const _SurvivalCountdownDialog();
 
   @override
   State<_SurvivalCountdownDialog> createState() =>
@@ -526,18 +558,44 @@ class _SurvivalCountdownDialog extends StatefulWidget {
 class _SurvivalCountdownDialogState extends State<_SurvivalCountdownDialog> {
   Timer? _timer;
   int _secondsLeft = 3;
+  bool _confirmingLeave = false;
 
   @override
   void initState() {
     super.initState();
+    _startTimer();
+  }
+
+  void _startTimer() {
     _timer = Timer.periodic(const Duration(seconds: 1), (Timer timer) {
       if (_secondsLeft == 1) {
         timer.cancel();
-        widget.onComplete();
+        Navigator.of(context).pop(false);
         return;
       }
       setState(() => _secondsLeft--);
     });
+  }
+
+  Future<void> _leaveCountdown() async {
+    if (_confirmingLeave) return;
+    _confirmingLeave = true;
+    _timer?.cancel();
+    try {
+      final bool leave = await confirmLeave(
+        context,
+        title: 'Leave survival run?',
+        message: 'Your unfinished attempt will be discarded.',
+      );
+      if (!mounted) return;
+      if (leave) {
+        Navigator.of(context).pop(true);
+      } else {
+        _startTimer();
+      }
+    } finally {
+      _confirmingLeave = false;
+    }
   }
 
   @override
@@ -547,13 +605,19 @@ class _SurvivalCountdownDialogState extends State<_SurvivalCountdownDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    icon: const Icon(Icons.shield_rounded),
-    title: const Text('SURVIVAL STARTS IN'),
-    content: Text(
-      '$_secondsLeft',
-      textAlign: TextAlign.center,
-      style: Theme.of(context).textTheme.displayMedium,
+  Widget build(BuildContext context) => PopScope(
+    canPop: false,
+    onPopInvokedWithResult: (bool didPop, Object? result) {
+      if (!didPop) _leaveCountdown();
+    },
+    child: AlertDialog(
+      icon: const Icon(Icons.shield_rounded),
+      title: const Text('SURVIVAL STARTS IN'),
+      content: Text(
+        '$_secondsLeft',
+        textAlign: TextAlign.center,
+        style: Theme.of(context).textTheme.displayMedium,
+      ),
     ),
   );
 }
@@ -600,9 +664,7 @@ class _ModeResultScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  survival
-                      ? 'Correct answers'
-                      : '$casualLevelName complete',
+                  survival ? 'Correct answers' : '$casualLevelName complete',
                 ),
                 const SizedBox(height: 20),
                 Row(

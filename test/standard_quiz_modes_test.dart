@@ -158,7 +158,9 @@ void main() {
       await tester.tap(find.text('Right'));
       await tester.pump(const Duration(milliseconds: 300));
       final VoidCallback onNext = tester
-          .widget<PrimaryButton>(find.widgetWithText(PrimaryButton, 'NEXT QUESTION'))
+          .widget<PrimaryButton>(
+            find.widgetWithText(PrimaryButton, 'NEXT QUESTION'),
+          )
           .onPressed!;
       onNext();
       onNext();
@@ -189,6 +191,118 @@ void main() {
       await tester.tap(find.bySemanticsLabel('Back'));
       await tester.pumpAndSettle();
       expect(find.text('OPEN'), findsOneWidget);
+    });
+
+    testWidgets('casual back confirms before discarding the attempt', (
+      tester,
+    ) async {
+      await tester.pumpWidget(const MaterialApp(home: CasualModeScreen()));
+      await tester.tap(find.text('Amamperez'));
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Leave casual level?'), findsOneWidget);
+      await tester.tap(find.text('Stay'));
+      await tester.pumpAndSettle();
+      expect(find.text('1 / 10'), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('Back'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Leave'));
+      await tester.pumpAndSettle();
+      expect(find.text('Casual Mode'), findsOneWidget);
+    });
+
+    testWidgets('survival confirmation pauses and resumes the timer', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (BuildContext context) => TextButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const SurvivalModeScreen(),
+                ),
+              ),
+              child: const Text('OPEN'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('OPEN'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text("I'M READY"));
+      await tester.pump();
+      for (int i = 0; i < 3; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      await tester.pump(const Duration(seconds: 2));
+      expect(find.text('13s'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Leave survival run?'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 20));
+      expect(find.text('13s'), findsOneWidget);
+      await tester.tap(find.text('Stay'));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('12s'), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('Back'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Leave'));
+      await tester.pumpAndSettle();
+      expect(find.text('OPEN'), findsOneWidget);
+    });
+
+    testWidgets('survival countdown pauses while confirming back', (
+      tester,
+    ) async {
+      await tester.pumpWidget(const MaterialApp(home: SurvivalModeScreen()));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text("I'M READY"));
+      await tester.pump();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Leave survival run?'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      expect(find.text('SURVIVAL STARTS IN'), findsOneWidget);
+      await tester.tap(find.text('Stay'));
+      await tester.pumpAndSettle();
+      for (int i = 0; i < 3; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      await tester.pump();
+      expect(find.text('15s'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
+    testWidgets('leaving during the survival countdown returns home', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (BuildContext context) => TextButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const SurvivalModeScreen(),
+                ),
+              ),
+              child: const Text('OPEN'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('OPEN'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text("I'M READY"));
+      await tester.pump();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Leave'));
+      await tester.pumpAndSettle();
+      expect(find.text('OPEN'), findsOneWidget);
+      expect(find.text('SURVIVAL STARTS IN'), findsNothing);
     });
 
     for (final bool survival in <bool>[false, true]) {

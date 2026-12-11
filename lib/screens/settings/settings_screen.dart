@@ -169,22 +169,6 @@ class SettingsScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: 8),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: ListRow(
-                      leadingIcon: Icons.lock_open_rounded,
-                      title: 'Unlock All Levels',
-                      subtitle: 'Bypass level locks to jump to any level',
-                      trailing: AppSwitch(
-                        value: settings.unlockAllLevels,
-                        onChanged: settings.setUnlockAllLevels,
-                        semanticLabel: 'Unlock all levels',
-                      ),
-                    ),
-                  ),
-                ),
                 const SizedBox(height: 20),
                 const _SectionHeader('Data'),
                 Card(

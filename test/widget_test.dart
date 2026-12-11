@@ -6,6 +6,7 @@ import 'package:quizapp/models/history_quiz_models.dart';
 import 'package:quizapp/screens/history/villasis_history_screen.dart';
 import 'package:quizapp/screens/history/story_chat_widgets.dart';
 import 'package:quizapp/services/history_quiz_data_service.dart';
+import 'package:quizapp/services/history_progress_service.dart';
 import 'package:quizapp/services/settings_service.dart';
 import 'package:quizapp/widgets/common/answer_option_button.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -14,6 +15,142 @@ import 'story_test_assets.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('home back asks before exiting', (WidgetTester tester) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    await SettingsService.instance.load();
+    installStoryAssetMocks();
+    int exits = 0;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, (
+          MethodCall call,
+        ) async {
+          if (call.method == 'SystemNavigator.pop') exits++;
+          return null;
+        });
+    addTearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, null);
+    });
+    await tester.pumpWidget(const MyApp());
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Exit VillaQuiz?'), findsOneWidget);
+    await tester.tap(find.text('Stay'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(exits, 0);
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.text('Exit'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(exits, 1);
+  });
+
+  testWidgets('story back saves a consistent question checkpoint', (
+    WidgetTester tester,
+  ) async {
+    installStoryAssetMocks();
+    SharedPreferences.setMockInitialValues(<String, Object>{
+      'history_progress_villasis_history_chapter': 0,
+      'history_progress_villasis_history_question': 0,
+      'history_progress_villasis_history_narration': 0,
+      'history_progress_villasis_history_isNarration': false,
+      'history_progress_villasis_history_scores': <String>['0'],
+    });
+    await SettingsService.instance.load();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (BuildContext context) => TextButton(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const VillasisHistoryScreen(),
+              ),
+            ),
+            child: const Text('OPEN'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('OPEN'));
+    for (
+      int i = 0;
+      i < 300 && find.text('Pandoyocan').evaluate().isEmpty;
+      i++
+    ) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await tester.tap(find.text('Pandoyocan'));
+    await tester.pump();
+    final Finder submit = find.widgetWithText(StoryWoodButton, 'CONTINUE');
+    for (int i = 0; i < 300; i++) {
+      if (submit.evaluate().isNotEmpty &&
+          tester.widget<StoryWoodButton>(submit).onPressed != null) {
+        break;
+      }
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await tester.tap(submit);
+    await tester.pump();
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Leave story quiz?'), findsOneWidget);
+    await tester.tap(find.text('Stay'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.byTooltip('Back to library'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.text('Leave'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('OPEN'), findsOneWidget);
+    final HistoryProgress progress = (await HistoryProgress.load(
+      kVillasisHistoryStoryId,
+    ))!;
+    expect(progress.questionIndex, 0);
+    expect(progress.scores, <int>[0]);
+    expect(progress.isNarrationStage, isFalse);
+  });
+
+  testWidgets('story introduction leaves without a confirmation', (
+    WidgetTester tester,
+  ) async {
+    installStoryAssetMocks();
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    await SettingsService.instance.load();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (BuildContext context) => TextButton(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const VillasisHistoryScreen(),
+              ),
+            ),
+            child: const Text('OPEN'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('OPEN'));
+    for (
+      int i = 0;
+      i < 300 && find.byTooltip('Back to library').evaluate().isEmpty;
+      i++
+    ) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await tester.tap(find.byTooltip('Back to library'));
+    await tester.pumpAndSettle();
+    expect(find.text('OPEN'), findsOneWidget);
+    expect(find.text('Leave story quiz?'), findsNothing);
+  });
 
   test(
     'story data preserves all twelve levels and sixty four-choice questions',
@@ -78,9 +215,8 @@ void main() {
     await tester.pumpWidget(const MyApp());
     await tester.pump(const Duration(milliseconds: 100));
 
-    StoryBackdrop backdrop() => tester.widget<StoryBackdrop>(
-      find.byType(StoryBackdrop),
-    );
+    StoryBackdrop backdrop() =>
+        tester.widget<StoryBackdrop>(find.byType(StoryBackdrop));
     LinearGradient gradient() {
       final DecoratedBox overlay = tester.widget<DecoratedBox>(
         find
@@ -104,7 +240,10 @@ void main() {
       expect(darkColors[i].a, greaterThan(lightColors[i].a));
     }
     expect(find.text('0 KP'), findsOneWidget);
-    expect(tester.widget<Text>(find.text('0 KP')).style?.color, const Color(0xFFFFE6A6));
+    expect(
+      tester.widget<Text>(find.text('0 KP')).style?.color,
+      const Color(0xFFFFE6A6),
+    );
 
     await SettingsService.instance.setDarkMode(false);
     await tester.pump();

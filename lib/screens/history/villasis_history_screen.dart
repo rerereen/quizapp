@@ -14,6 +14,7 @@ import '../../services/story_voiceover_service.dart';
 import '../../services/stats_service.dart';
 import '../../theme/app_tokens.dart';
 import '../../widgets/common/common.dart';
+import '../../widgets/common/confirm_leave_dialog.dart';
 import 'story_chat_widgets.dart';
 
 class VillasisHistoryScreen extends StatefulWidget {
@@ -61,11 +62,14 @@ class _VillasisHistoryScreenState extends State<VillasisHistoryScreen> {
   bool _skippingVoiceover = false;
   bool _preparingPassage = false;
   bool _skipLevelOutro = false;
+  bool _confirmingLeave = false;
+  bool _leavingQuiz = false;
   bool? _answerWasCorrect;
   String? _loadError;
   int _pendingGuideMessages = 0;
   Future<void> _guideMessageQueue = Future<void>.value();
   Completer<void>? _levelOutroComplete;
+  Completer<void>? _leaveConfirmationComplete;
   QuestionChoice? _selectedChoice;
   bool get _livesActive =>
       SettingsService.instance.livesEnabled && _chapterIndex > 0;
@@ -105,8 +109,7 @@ class _VillasisHistoryScreenState extends State<VillasisHistoryScreen> {
         final int completed = await HistoryProgress.completedChapters(data.id);
         if (selectedChapter < 0 ||
             selectedChapter >= data.chapters.length ||
-            (!SettingsService.instance.unlockAllLevels &&
-                selectedChapter > completed)) {
+            selectedChapter > completed) {
           if (mounted) {
             setState(() {
               _loadError = 'This level is not unlocked yet.';
@@ -371,9 +374,18 @@ class _VillasisHistoryScreenState extends State<VillasisHistoryScreen> {
     _scrollToLatest();
   }
 
-  Future<void> _saveProgress() async {
+  Future<void> _saveProgress({bool beforeCurrentAnswer = false}) async {
     final VillasisHistoryData? data = _data;
     if (data == null || widget.chapterIndex != null) return;
+    final List<int> scores = List<int>.of(_chapterScores);
+    int lives = _livesRemaining;
+    if (beforeCurrentAnswer && _answerWasCorrect != null) {
+      if (_answerWasCorrect!) {
+        scores[_chapterIndex]--;
+      } else if (_livesActive) {
+        lives++;
+      }
+    }
     await HistoryProgress.save(
       data.id,
       HistoryProgress(
@@ -381,10 +393,44 @@ class _VillasisHistoryScreenState extends State<VillasisHistoryScreen> {
         questionIndex: _questionIndex,
         narrationIndex: _narrationIndex,
         isNarrationStage: _isNarrationStage,
-        scores: _chapterScores,
-        livesRemaining: _livesRemaining,
+        scores: scores,
+        livesRemaining: lives,
       ),
     );
+  }
+
+  bool get _inQuiz =>
+      _data != null &&
+      !_isLoading &&
+      !_isIntroStage &&
+      !_isNarrationStage &&
+      !_awaitingLevelContinue &&
+      !_awaitingFinish;
+
+  Future<void> _leaveQuiz() async {
+    if (_confirmingLeave) return;
+    _confirmingLeave = true;
+    final Completer<void> confirmationComplete = Completer<void>();
+    _leaveConfirmationComplete = confirmationComplete;
+    try {
+      final bool leave = await confirmLeave(
+        context,
+        title: 'Leave story quiz?',
+        message: widget.chapterIndex == null
+            ? 'Your progress will be saved. A submitted answer on the current question will need to be answered again.'
+            : 'This replay will not be saved.',
+      );
+      if (!leave || !mounted) return;
+      await _saveProgress(beforeCurrentAnswer: true);
+      if (mounted) {
+        _leavingQuiz = true;
+        Navigator.of(context).pop();
+      }
+    } finally {
+      _confirmingLeave = false;
+      _leaveConfirmationComplete = null;
+      confirmationComplete.complete();
+    }
   }
 
   void _selectAnswer(QuestionChoice choice) {
@@ -438,7 +484,10 @@ class _VillasisHistoryScreenState extends State<VillasisHistoryScreen> {
           : question.feedbackIncorrectAudioAsset,
       skippable: !lostLastLife,
     );
-    if (lostLastLife && mounted) {
+    if (lostLastLife) {
+      await _leaveConfirmationComplete?.future;
+    }
+    if (lostLastLife && mounted && !_leavingQuiz) {
       await _showLivesDialog(
         title: 'OUT OF HEARTS',
         message:
@@ -904,6 +953,16 @@ class _VillasisHistoryScreenState extends State<VillasisHistoryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    return PopScope(
+      canPop: !_inQuiz,
+      onPopInvokedWithResult: (bool didPop, Object? result) {
+        if (!didPop && _inQuiz) _leaveQuiz();
+      },
+      child: _buildScreen(context),
+    );
+  }
+
+  Widget _buildScreen(BuildContext context) {
     if (_isLoading) {
       return Scaffold(
         body: StoryBackdrop(

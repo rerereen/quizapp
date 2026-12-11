@@ -43,6 +43,12 @@ multiplier by 1.5x: answers 1–10 earn 10 KP each, 11–20 earn 15 KP each, and
 21–30 earn 22.5 KP each. Survival accuracy counts questions actually played,
 including timed-out questions.
 
+Phone and on-screen Back ask for confirmation during quizzes. Story saves its
+current question checkpoint (except level replays); a submitted answer on that
+question must be answered again after resuming. Casual and survival discard an
+unfinished attempt. The survival timer pauses during confirmation. Back leaves
+story narration immediately, and exiting from the home screen asks first.
+
 ## Story mode
 
 Story introductions, chapter passages, questions, and feedback are displayed as

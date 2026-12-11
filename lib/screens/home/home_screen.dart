@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../models/history_quiz_models.dart';
 import '../../services/history_progress_service.dart';
 import '../../services/history_quiz_data_service.dart';
-import '../../services/settings_service.dart';
 import '../../services/sound_service.dart';
 import '../../services/stats_service.dart';
 import '../../theme/app_tokens.dart';
+import '../../widgets/common/confirm_leave_dialog.dart';
 import '../history/story_chat_widgets.dart';
 import '../history/villasis_history_screen.dart';
 import '../settings/settings_screen.dart';
@@ -38,10 +39,25 @@ class _HomeScreenState extends State<HomeScreen> {
       data.id,
       data.chapters.length,
     );
-    if (SettingsService.instance.unlockAllLevels) {
-      return (data, data.chapters.length - 1);
-    }
     return (data, await HistoryProgress.completedChapters(data.id));
+  }
+
+  bool _confirmingExit = false;
+
+  Future<void> _exitApp() async {
+    if (_confirmingExit) return;
+    _confirmingExit = true;
+    try {
+      final bool exit = await confirmLeave(
+        context,
+        title: 'Exit VillaQuiz?',
+        message: 'Are you sure you want to exit the app?',
+        leaveLabel: 'Exit',
+      );
+      if (exit && mounted) await SystemNavigator.pop();
+    } finally {
+      _confirmingExit = false;
+    }
   }
 
   Future<void> _openStory({int? chapterIndex}) async {
@@ -72,6 +88,16 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (bool didPop, Object? result) {
+        if (!didPop) _exitApp();
+      },
+      child: _buildHome(context),
+    );
+  }
+
+  Widget _buildHome(BuildContext context) {
     final AppThemeTokens tokens = context.tokens;
     final bool darkMode = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
